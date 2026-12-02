@@ -444,5 +444,122 @@ class CatalogoRemoto {
     );
   }
 
+  // ------------------------------------------------------------ pastas pessoais
+
+  static final String _nomeRaiz =
+      'projects/$firebaseProjeto/databases/$firebaseBanco/documents';
+
+  /// Pastas do usuário (só as dele; as regras exigem a consulta por userId).
+  Future<List<Pasta>> pastasDoUsuario(String uid) async {
+    final docs = await _consultarIgual('pastas', 'userId', uid);
+    final saida = <Pasta>[];
+    for (final d in docs) {
+      final c = _lerCampos(d['fields'] as Map<String, dynamic>?);
+      final nome = c['nome'];
+      if (nome is! String || nome.isEmpty) continue;
+      saida.add(Pasta(
+        id: _idDoDocumento(d),
+        nome: nome,
+        criadaEm: (c['createdAt'] as num?)?.toInt() ?? 0,
+      ));
+    }
+    saida.sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+    return saida;
+  }
+
+  /// Vínculos do usuário: lâmina → pasta.
+  Future<Map<String, String>> vinculosDoUsuario(String uid) async {
+    final docs = await _consultarIgual('pastaItens', 'userId', uid);
+    final mapa = <String, String>{};
+    for (final d in docs) {
+      final c = _lerCampos(d['fields'] as Map<String, dynamic>?);
+      final slideId = c['slideId'];
+      final pastaId = c['pastaId'];
+      if (slideId is String && pastaId is String) mapa[slideId] = pastaId;
+    }
+    return mapa;
+  }
+
+  Future<void> _gravarEmLote(List<Map<String, Object?>> escritas) async {
+    for (var i = 0; i < escritas.length; i += 400) {
+      final fim = i + 400 > escritas.length ? escritas.length : i + 400;
+      await _enviar(
+        'POST',
+        Uri.parse('$_raiz:commit?key=${Uri.encodeQueryComponent(firebaseChaveApi)}'),
+        corpo: {'writes': escritas.sublist(i, fim)},
+        exigeLogin: true,
+      );
+    }
+  }
+
+  /// Cria a pasta (o ID começa pelo uid do dono, como as regras exigem).
+  Future<Pasta> criarPasta(String uid, String nome) async {
+    final limpo = nome.trim();
+    final id = '${uid}_${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
+    final agora = DateTime.now().millisecondsSinceEpoch;
+    await _enviar(
+      'PATCH',
+      _url(
+        '/pastas/${Uri.encodeComponent(id)}',
+        repetidos: const [
+          MapEntry('updateMask.fieldPaths', 'id'),
+          MapEntry('updateMask.fieldPaths', 'userId'),
+          MapEntry('updateMask.fieldPaths', 'nome'),
+          MapEntry('updateMask.fieldPaths', 'createdAt'),
+        ],
+      ),
+      corpo: _corpo({'id': id, 'userId': uid, 'nome': limpo, 'createdAt': agora}),
+      exigeLogin: true,
+    );
+    return Pasta(id: id, nome: limpo, criadaEm: agora);
+  }
+
+  Future<void> renomearPasta(String id, String nome) async {
+    await _enviar(
+      'PATCH',
+      _url(
+        '/pastas/${Uri.encodeComponent(id)}',
+        repetidos: const [MapEntry('updateMask.fieldPaths', 'nome')],
+      ),
+      corpo: _corpo({'nome': nome.trim()}),
+      exigeLogin: true,
+    );
+  }
+
+  /// Exclui a pasta e os vínculos dela (as lâminas continuam no catálogo).
+  Future<void> excluirPasta(String uid, String id, List<String> slideIds) {
+    return _gravarEmLote([
+      for (final s in slideIds) {'delete': '$_nomeRaiz/pastaItens/${uid}_$s'},
+      {'delete': '$_nomeRaiz/pastas/$id'},
+    ]);
+  }
+
+  /// Põe as lâminas na pasta, ou tira de qualquer pasta quando [pastaId] é null.
+  Future<void> colocarNaPasta(
+    String uid,
+    List<String> slideIds,
+    String? pastaId,
+  ) {
+    final agora = DateTime.now().millisecondsSinceEpoch;
+    return _gravarEmLote([
+      for (final s in slideIds)
+        if (pastaId != null)
+          {
+            'update': {
+              'name': '$_nomeRaiz/pastaItens/${uid}_$s',
+              'fields': _corpo({
+                'id': '${uid}_$s',
+                'userId': uid,
+                'slideId': s,
+                'pastaId': pastaId,
+                'createdAt': agora,
+              })['fields'],
+            },
+          }
+        else
+          {'delete': '$_nomeRaiz/pastaItens/${uid}_$s'},
+    ]);
+  }
+
   void encerrar() => _cliente.close();
 }

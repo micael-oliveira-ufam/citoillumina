@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#4C1D95">
   <link rel="icon" href="img/citoilumina.svg">
   <link rel="preload" href="fontes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/site.css?v=7">
+  <link rel="stylesheet" href="css/site.css?v=8">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -62,7 +62,11 @@
         <strong>IA interna</strong> e com um <strong>validador externo</strong>. Também dá para selecionar várias
         lâminas e analisá-las com a IA de uma vez.
       </div>
-      <p><button class="btn" id="nova" type="button">+ Cadastrar lâmina</button></p>
+      <p class="botoes botoes--linha">
+        <button class="btn" id="nova" type="button">+ Cadastrar lâmina</button>
+        <button class="btn btn--sec" id="nova-camera" type="button">📷 Foto rápida pela câmera</button>
+        <input class="so-leitor" type="file" id="camera-rapida" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+      </p>
 
       <div class="barra" role="search">
         <div class="campo campo--busca">
@@ -79,10 +83,46 @@
           </select>
         </div>
         <div class="campo">
+          <label for="filtro-minha">Minha avaliação</label>
+          <select id="filtro-minha">
+            <option value="todas">Todas</option>
+            <option value="pendentes">Pendentes (ainda não avaliei)</option>
+            <option value="avaliadas">Já avaliadas por mim</option>
+          </select>
+        </div>
+        <div class="campo">
           <label for="filtro-pasta">Pasta</label>
           <select id="filtro-pasta">
             <option value="todas">Todas as pastas</option>
             <option value="__sem__">Sem pasta</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="filtro-upload">Data do upload</label>
+          <select id="filtro-upload">
+            <option value="todas">Qualquer data</option>
+            <option value="hoje">Hoje</option>
+            <option value="7">Últimos 7 dias</option>
+            <option value="30">Últimos 30 dias</option>
+            <option value="periodo">Período…</option>
+          </select>
+        </div>
+        <div class="campo campo--periodo" id="periodo-caixa" hidden>
+          <label for="upload-de">De</label>
+          <input id="upload-de" type="date">
+        </div>
+        <div class="campo campo--periodo" id="periodo-caixa2" hidden>
+          <label for="upload-ate">Até</label>
+          <input id="upload-ate" type="date">
+        </div>
+        <div class="campo">
+          <label for="ordem">Ordenar por</label>
+          <select id="ordem">
+            <option value="recentes">Upload mais recente</option>
+            <option value="antigos">Upload mais antigo</option>
+            <option value="id">ID (L-0001…)</option>
+            <option value="menos-votos">Menos avaliações primeiro</option>
+            <option value="mais-votos">Mais avaliações primeiro</option>
           </select>
         </div>
         <div class="campo">
@@ -117,8 +157,17 @@
       <div id="selecao" class="barra barra--sel" hidden>
         <span id="selecao-texto" aria-live="polite">Nenhuma lâmina selecionada</span>
         <button class="btn btn--sec btn--mini" id="selecao-todas" type="button">Selecionar as visíveis</button>
+        <button class="btn btn--sec btn--mini" id="selecao-todas-filtro" type="button" title="Carrega o catálogo inteiro (se ainda não estiver) e seleciona todas as lâminas que passam pelos filtros">Selecionar todas as filtradas</button>
         <button class="btn btn--sec btn--mini" id="selecao-limpar" type="button" disabled>Limpar seleção</button>
         <button class="btn btn--mini" id="selecao-analisar" type="button" disabled>Analisar selecionadas com a IA</button>
+      </div>
+      <div id="barra-pastas" class="barra barra--sel" hidden>
+        <label class="rotulo-inline" for="selecao-pasta"><strong>Pastas</strong></label>
+        <select id="selecao-pasta" aria-label="Pasta de destino das lâminas selecionadas"></select>
+        <button class="btn btn--mini" id="selecao-guardar" type="button" disabled>Salvar selecionadas na pasta</button>
+        <button class="btn btn--sec btn--mini" id="selecao-tirar" type="button" disabled>Tirar da pasta</button>
+        <button class="btn btn--sec btn--mini" id="pastas-gerenciar" type="button">Gerenciar pastas</button>
+        <span class="pequeno" id="pastas-msg" role="status" aria-live="polite"></span>
       </div>
 
       <div id="status" hidden></div>
@@ -129,6 +178,29 @@
         <button class="btn btn--sec" id="todas" type="button" hidden>Carregar todas as lâminas</button>
       </div>
     </div>
+
+<dialog class="visor visor--form" id="dlg-pastas" aria-labelledby="pastas-titulo">
+    <div class="visor__in">
+      <div class="visor__topo">
+        <h2 id="pastas-titulo">Minhas pastas</h2>
+        <button class="btn btn--sec" id="pastas-fechar" type="button">Fechar</button>
+      </div>
+      <div class="form-corpo">
+        <p class="pequeno">As pastas são suas: ficam salvas no banco de dados, aparecem em qualquer aparelho em que você usar o catálogo e ninguém mais as vê. Excluir uma pasta não exclui as lâminas.</p>
+        <form class="barra" id="pasta-nova-form">
+          <div class="campo campo--busca"><label for="pasta-nova-nome">Nova pasta</label>
+            <input id="pasta-nova-nome" type="text" maxlength="60" autocomplete="off" placeholder="ex.: Lote de agosto, Para revisar"></div>
+          <button class="btn" type="submit">Criar pasta</button>
+        </form>
+        <label class="caixa-marcar" id="pasta-colocar-caixa" hidden>
+          <input type="checkbox" id="pasta-colocar" checked>
+          <span id="pasta-colocar-txt"></span>
+        </label>
+        <p class="aviso aviso--erro" id="pastas-erro" role="alert" hidden></p>
+        <div id="pastas-lista"></div>
+      </div>
+    </div>
+  </dialog>
 
 <dialog class="visor visor--form" id="lote" aria-labelledby="lote-titulo">
     <div class="visor__in">
@@ -222,7 +294,12 @@
         <div class="aviso aviso--atencao"><strong>Privacidade.</strong> Use apenas um código (L-0001…). Não escreva nome, prontuário ou qualquer dado que identifique o paciente, nem fotografe etiquetas com esses dados.</div>
         <div class="campo">
           <label for="f-foto">Foto do campo microscópico</label>
-          <input id="f-foto" type="file" accept="image/jpeg,image/png,image/webp">
+          <div class="botoes botoes--linha">
+            <button class="btn btn--sec" id="f-camera-btn" type="button">📷 Tirar foto com a câmera</button>
+            <button class="btn btn--sec" id="f-galeria-btn" type="button">🖼️ Escolher da galeria</button>
+          </div>
+          <input class="so-leitor" id="f-camera" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+          <input class="so-leitor" id="f-foto" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true">
           <img id="f-previa" class="previa" alt="" hidden>
           <p class="pequeno" id="f-foto-info"></p>
         </div>
@@ -235,9 +312,9 @@
           <input id="f-data" type="date">
         </div>
         <div class="campo">
-          <label for="f-pasta">Pasta (opcional)</label>
+          <label for="f-pasta">Lote de cadastro (opcional)</label>
           <input id="f-pasta" type="text" maxlength="60" autocomplete="off" placeholder="ex.: 03 de agosto de 2026">
-          <p class="pequeno">Agrupa as lâminas de um mesmo lote de cadastro no filtro "Pasta".</p>
+          <p class="pequeno">Rótulo do lote, definido por quem cadastra (aparece no filtro "Pasta", em "Lotes de cadastro"). Para organizar o catálogo do seu jeito, use "Minhas pastas".</p>
         </div>
         <fieldset class="campo" id="f-classes"><legend>Classificação (Bethesda)</legend></fieldset>
         <div class="campo">
@@ -263,6 +340,7 @@
         <h2 id="visor-titulo"></h2>
         <button class="btn btn--sec" id="visor-fechar" type="button">Fechar</button>
       </div>
+      <p class="visor__aviso" id="visor-aviso" role="status" aria-live="polite" hidden></p>
       <div class="visor__corpo">
         <div class="visor__palco" id="palco" tabindex="0" role="img" aria-label="Imagem da lâmina. Arraste para mover; use +, − e 0 para ampliar, reduzir e ajustar.">
           <img id="visor-img" alt="">
@@ -281,6 +359,7 @@
         </div>
         <span id="zoom-valor" aria-live="polite"></span>
         <span class="pequeno" id="visor-info"></span>
+        <span class="pequeno" id="visor-pendentes" aria-live="polite"></span>
       </div>
     </div>
   </dialog>
@@ -304,6 +383,6 @@
   </div>
 </footer>
   </div>
-  <script type="module" src="js/catalogo.js?v=19"></script>
+  <script type="module" src="js/catalogo.js?v=20"></script>
 </body>
 </html>

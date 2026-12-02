@@ -11,7 +11,8 @@ import {
   listarLaminas, contarVotos, minhasAvaliacoes, proximoId, criarLamina, atualizarLamina,
   excluirLamina, salvarAvaliacao, salvarComplementoAvaliacao, salvarPredicao, resumoPredicoes, entrar, uidAtual, ErroFirestore,
   resumoAvaliacoes, minhasPredicoes,
-} from './firestore.js?v=7';
+  minhasPastas, criarPasta, renomearPasta, excluirPasta, colocarNaPasta,
+} from './firestore.js?v=8';
 import { comprimirImagem } from './imagem.js?v=5';
 import {
   situacaoModelo, carregarModelo, modeloPronto, classificarLote, blobDeDataUrl, csv, baixarTexto,
@@ -53,6 +54,9 @@ const estado = {
   resumo: null, // Map(slideId -> avaliações) quando já carregado
   resumoCarregando: false,
   resumoErro: false,
+  pastas: [], // pastas pessoais: [{ id, nome, createdAt }]
+  itensPasta: new Map(), // slideId -> pastaId (só as minhas)
+  pastasErro: '', // motivo, se o banco não deixou ler/gravar as pastas
 };
 
 function lerPrefs() {
@@ -175,6 +179,11 @@ const buscaEl = $('#busca');
 const filtroVotosEl = $('#filtro-votos');
 const filtroPastaEl = $('#filtro-pasta');
 const filtroLesaoEl = $('#filtro-lesao');
+const filtroMinhaEl = $('#filtro-minha');
+const filtroUploadEl = $('#filtro-upload');
+const uploadDeEl = $('#upload-de');
+const uploadAteEl = $('#upload-ate');
+const ordemEl = $('#ordem');
 const notaLesao = $('#nota-lesao');
 const avisoBanco = $('#aviso-banco');
 function avisarBanco(msg) { avisoBanco.textContent = msg || ''; avisoBanco.hidden = !msg; }
@@ -256,15 +265,44 @@ function seloVotos(n) {
   return { texto: `${n}/${CATALOGO.votosParaConsenso} avaliações`, classe: 'votos--parcial' };
 }
 
-/** Atualiza as opções de pasta com as pastas já carregadas, mantendo a escolha atual. */
+/** Pasta pessoal (id) em que a lâmina está, ou null. */
+const pastaDe = (l) => estado.itensPasta.get(l.id) || null;
+const pastaPorId = (id) => estado.pastas.find((p) => p.id === id) || null;
+const contagemDaPasta = (id) => { let n = 0; for (const v of estado.itensPasta.values()) if (v === id) n++; return n; };
+
+/**
+ * Opções do filtro "Pasta": minhas pastas (salvas no banco) e, à parte, os lotes de cadastro
+ * (rótulo livre que quem cadastra pôs na lâmina). Mantém a escolha atual.
+ */
 function atualizarPastas() {
   const atual = filtroPastaEl.value;
-  const pastas = [...new Set(estado.laminas.map((l) => l.pasta).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const lotes = [...new Set(estado.laminas.map((l) => l.pasta).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   limpar(filtroPastaEl);
-  filtroPastaEl.append(el('option', { value: 'todas' }, 'Todas as pastas'));
-  for (const p of pastas) filtroPastaEl.append(el('option', { value: p }, p));
-  filtroPastaEl.append(el('option', { value: '__sem__' }, 'Sem pasta'));
+  filtroPastaEl.append(el('option', { value: 'todas' }, 'Todas as lâminas'),
+    el('option', { value: '__sem__' }, 'Fora das minhas pastas'));
+  if (estado.pastas.length) {
+    const g = el('optgroup', { label: 'Minhas pastas' });
+    for (const p of estado.pastas) g.append(el('option', { value: `p:${p.id}` }, `${p.nome} (${contagemDaPasta(p.id)})`));
+    filtroPastaEl.append(g);
+  }
+  if (lotes.length) {
+    const g = el('optgroup', { label: 'Lotes de cadastro' });
+    for (const n of lotes) g.append(el('option', { value: `l:${n}` }, n));
+    filtroPastaEl.append(g);
+  }
   filtroPastaEl.value = [...filtroPastaEl.options].some((o) => o.value === atual) ? atual : 'todas';
+  atualizarDestinoPasta();
+}
+
+/** Lista de destino ao salvar lâminas selecionadas em uma pasta. */
+function atualizarDestinoPasta() {
+  const destino = $('#selecao-pasta');
+  const atual = destino.value;
+  limpar(destino);
+  destino.append(el('option', { value: '' }, 'Escolha a pasta…'));
+  for (const p of estado.pastas) destino.append(el('option', { value: p.id }, p.nome));
+  destino.append(el('option', { value: '__nova__' }, '+ Nova pasta…'));
+  destino.value = [...destino.options].some((o) => o.value === atual) ? atual : '';
 }
 
 /**
@@ -316,15 +354,53 @@ async function carregarTodas() {
   renderizar();
 }
 
+const DIA = 86400000;
+const inicioDoDia = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
+
+/** Intervalo [de, ate] em milissegundos do filtro "Data do upload" (null = sem limite). */
+function intervaloUpload() {
+  const v = filtroUploadEl.value;
+  const hoje0 = inicioDoDia(Date.now());
+  if (v === 'hoje') return [hoje0, null];
+  if (v === '7') return [hoje0 - 6 * DIA, null];
+  if (v === '30') return [hoje0 - 29 * DIA, null];
+  if (v === 'periodo') {
+    const de = uploadDeEl.value ? new Date(`${uploadDeEl.value}T00:00:00`).getTime() : null;
+    const ate = uploadAteEl.value ? new Date(`${uploadAteEl.value}T23:59:59.999`).getTime() : null;
+    return [de, ate];
+  }
+  return [null, null];
+}
+
+const numeroDoId = (l) => { const m = /^L-(\d+)$/i.exec(l.patientId || ''); return m ? Number(m[1]) : Number.MAX_SAFE_INTEGER; };
+
+function ordenar(lista) {
+  const v = ordemEl.value;
+  const c = [...lista];
+  if (v === 'antigos') c.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  else if (v === 'id') c.sort((a, b) => numeroDoId(a) - numeroDoId(b) || (a.createdAt || 0) - (b.createdAt || 0));
+  else if (v === 'menos-votos') c.sort((a, b) => (votosDe(a) ?? 0) - (votosDe(b) ?? 0) || (b.createdAt || 0) - (a.createdAt || 0));
+  else if (v === 'mais-votos') c.sort((a, b) => (votosDe(b) ?? 0) - (votosDe(a) ?? 0) || (b.createdAt || 0) - (a.createdAt || 0));
+  else c.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return c;
+}
+
 function filtradas() {
   const termo = buscaEl.value.trim().toLowerCase();
   const f = filtroVotosEl.value;
   const pasta = filtroPastaEl.value;
+  const minha = filtroMinhaEl.value;
+  const [de, ate] = intervaloUpload();
   const lesao = estado.mostrarIA ? filtroLesaoEl.value : 'todas';
-  return estado.laminas.filter((l) => {
+  return ordenar(estado.laminas.filter((l) => {
     if (termo && !idPublico(l.patientId).texto.toLowerCase().includes(termo)) return false;
-    if (pasta === '__sem__' && l.pasta) return false;
-    if (pasta !== 'todas' && pasta !== '__sem__' && l.pasta !== pasta) return false;
+    if (pasta === '__sem__' && pastaDe(l)) return false;
+    if (pasta.startsWith('p:') && pastaDe(l) !== pasta.slice(2)) return false;
+    if (pasta.startsWith('l:') && l.pasta !== pasta.slice(2)) return false;
+    if (minha === 'pendentes' && estado.minhas.has(l.id)) return false;
+    if (minha === 'avaliadas' && !estado.minhas.has(l.id)) return false;
+    if (de != null && (l.createdAt || 0) < de) return false;
+    if (ate != null && (l.createdAt || 0) > ate) return false;
     if (!passaFiltroLesao(l, lesao)) return false;
     const n = votosDe(l);
     if (f !== 'todas' && n != null) {
@@ -333,7 +409,7 @@ function filtradas() {
       if (f === 'quorum' && n < CATALOGO.votosParaConsenso) return false;
     }
     return true;
-  });
+  }));
 }
 
 /** Cor da classe (pela gravidade, em dados.js) e cor do texto que fica legível sobre ela. */
@@ -395,7 +471,8 @@ function cartao(l) {
     el('div', { class: 'lamina__linha' },
       el('span', { class: 'lamina__id', title: id.oculto ? 'ID original ocultado por privacidade' : null }, id.texto),
       el('span', { class: 'lamina__data' }, formatarData(l.date || l.createdAt))),
-    l.pasta ? el('span', { class: 'lamina__pasta' }, `Pasta: ${l.pasta}`) : null,
+    pastaDe(l) && pastaPorId(pastaDe(l)) ? el('span', { class: 'lamina__pasta lamina__pasta--minha' }, `📁 ${pastaPorId(pastaDe(l)).nome}`) : null,
+    l.pasta ? el('span', { class: 'lamina__pasta' }, `Lote: ${l.pasta}`) : null,
     estado.mostrarIA ? blocoClassificacoes(l) : null,
     estado.mostrarVotos
       ? el('span', { class: `votos ${selo.classe}` }, selo.texto)
@@ -499,9 +576,25 @@ function zoomPara(fator, cx, cy) {
 }
 
 let atual = null; // lâmina aberta no visor
+let precisaRenderizar = false;
 
-function abrirVisor(l) {
+function avisoVisor(texto, tipo) {
+  const a = $('#visor-aviso');
+  a.textContent = texto || '';
+  a.hidden = !texto;
+  a.classList.toggle('visor__aviso--info', tipo === 'info');
+}
+
+/** Quantas lâminas da lista atual (já carregadas) ainda esperam a minha avaliação. */
+function atualizarPendentesVisor() {
+  const n = filtradas().filter((x) => !estado.minhas.has(x.id)).length;
+  $('#visor-pendentes').textContent = `Pendentes de avaliação na lista: ${n}`;
+}
+
+function abrirVisor(l, aviso, tipoAviso) {
   atual = l;
+  avisoVisor(aviso, tipoAviso);
+  atualizarPendentesVisor();
   const id = idPublico(l.patientId);
   const n = votosDe(l);
   visorTitulo.textContent = id.texto;
@@ -512,9 +605,10 @@ function abrirVisor(l) {
   visorImg.src = urlImagemExibida(l);
   if (visorImg.complete && visorImg.naturalWidth) ajustarVista();
   desenharPainel();
+  $('#painel').scrollTop = 0; // a nova lâmina começa no topo do painel de avaliação
   desenharResumoVisor();
   desenharChipsVisor();
-  visor.showModal();
+  if (!visor.open) visor.showModal();
   requestAnimationFrame(() => { if (visorImg.naturalWidth) ajustarVista(); });
   palco.focus();
 }
@@ -552,7 +646,12 @@ $('#zoom-mais').addEventListener('click', () => zoomPara(1.4));
 $('#zoom-menos').addEventListener('click', () => zoomPara(1 / 1.4));
 $('#zoom-ajustar').addEventListener('click', ajustarVista);
 $('#visor-fechar').addEventListener('click', () => visor.close());
-visor.addEventListener('close', () => { visorImg.removeAttribute('src'); });
+visor.addEventListener('close', () => {
+  visorImg.removeAttribute('src');
+  avisoVisor('');
+  // Avaliar em sequência não redesenha a grade a cada lâmina: ela se atualiza ao fechar o visor.
+  if (precisaRenderizar) { precisaRenderizar = false; renderizar(); }
+});
 visor.addEventListener('click', (e) => { if (e.target === visor) visor.close(); });
 window.addEventListener('resize', () => { if (visor.open) ajustarVista(); });
 
@@ -631,22 +730,25 @@ function listaClasses(nome, marcada) {
 /** Botões das 8 classes de Bethesda: um toque escolhe (aria-pressed). */
 function gradeBethesda(marcada, aoEscolher) {
   let escolhida = SIGLAS.has(marcada) ? marcada : null;
-  const botoes = CLASSES.map(([sigla, descricao]) => {
+  const botoes = CLASSES.map(([sigla, descricao], i) => {
     const b = el('button', {
       type: 'button', class: 'bethesda-btn', 'data-sigla': sigla,
-      'aria-pressed': String(sigla === escolhida), title: descricao,
+      'aria-pressed': String(sigla === escolhida), title: `${descricao} (tecla ${i + 1})`,
     }, el('strong', {}, sigla), el('span', {}, descricao));
     b.addEventListener('click', () => {
       escolhida = sigla;
       for (const x of botoes) x.setAttribute('aria-pressed', String(x.dataset.sigla === sigla));
       aoEscolher?.(sigla);
+      resultado.aoMudar?.(sigla);
     });
     return b;
   });
-  return {
+  const resultado = {
     grade: el('div', { class: 'bethesda-grade', role: 'group', 'aria-label': 'Classificação Bethesda' }, ...botoes),
     valor: () => escolhida,
+    aoMudar: null,
   };
+  return resultado;
 }
 
 function desenharPainel(refazer = false) {
@@ -661,44 +763,99 @@ function desenharPainel(refazer = false) {
     painelEl.append(el('div', { class: 'aviso aviso--ok' },
       el('strong', {}, 'Sua classificação: '), minha.classification || '—', ' ',
       el('button', { class: 'btn btn--sec btn--mini', type: 'button', onclick: () => desenharPainel(true) },
-        'Refazer minha avaliação')));
+        'Refazer minha avaliação'), ' ',
+      el('button', { class: 'btn btn--mini', type: 'button', onclick: async (ev) => {
+        const b = ev.currentTarget; b.disabled = true;
+        try {
+          const prox = await proximaPendente(l.id);
+          if (prox) abrirVisor(prox, 'Esta é a próxima lâmina pendente.');
+          else avisoVisor('Não há mais lâminas pendentes na lista atual.', 'info');
+        } finally { b.disabled = false; }
+      } }, 'Ir para a próxima pendente')));
   } else {
     const avaliacao = gradeBethesda(minha?.classification);
     const desc = el('textarea', { rows: 2, maxlength: 2000, 'aria-label': 'Descrição morfológica (opcional)', placeholder: 'Descrição morfológica (opcional)' });
     const obs = el('textarea', { rows: 2, maxlength: 2000, 'aria-label': 'Observações (opcional)', placeholder: 'Observações (opcional)' });
     if (minha) { desc.value = minha.morphologyDescription || ''; obs.value = minha.notes || ''; }
-    const salvar = el('button', { class: 'btn btn--bloco', type: 'submit' }, minha ? 'Salvar nova avaliação' : 'Salvar minha avaliação');
+    const salvar = el('button', { class: 'btn btn--bloco', type: 'submit' }, minha ? 'Salvar nova avaliação' : 'Avaliar esta lâmina');
+    const confirmacao = el('div', { class: 'confirmar-aval', hidden: true, role: 'group', 'aria-label': 'Confirmar avaliação' });
+    const fecharConfirmacao = () => { confirmacao.hidden = true; salvar.hidden = false; };
+    avaliacao.aoMudar = fecharConfirmacao;
+
+    /** Grava a avaliação e, sendo a primeira desta lâmina, abre a próxima ainda não avaliada. */
+    const confirmar = async (botao, marcada) => {
+      botao.disabled = true;
+      caixa.hidden = true;
+      const ordemAntes = filtradas().map((x) => x.id); // posição na lista antes de a lâmina sair do filtro "pendentes"
+      try {
+        const a = await salvarAvaliacao({
+          slideId: l.id, classificacao: marcada, descricao: desc.value.trim(), observacoes: obs.value.trim(),
+        });
+        estado.minhas.set(l.id, a);
+        const antes = estado.votos?.get(l.id) || 0;
+        if (estado.votos && !minha) estado.votos.set(l.id, antes + 1);
+        if (estado.resumo) {
+          const lista = estado.resumo.get(l.id) || [];
+          lista.push({ classificacao: marcada, ia: null, confianca: null });
+          estado.resumo.set(l.id, lista);
+        }
+        precisaRenderizar = true;
+        if (!minha) {
+          const prox = await proximaPendente(l.id, ordemAntes);
+          if (prox) { abrirVisor(prox, `Avaliação salva: ${marcada}. Esta é a próxima lâmina pendente.`); return; }
+          desenharPainel();
+          atualizarInfoVisor();
+          atualizarPendentesVisor();
+          avisoVisor(`Avaliação salva: ${marcada}. Não há mais lâminas pendentes na lista atual.`, 'info');
+          return;
+        }
+        desenharPainel();
+        atualizarInfoVisor();
+        atualizarPendentesVisor();
+        avisoVisor(`Avaliação refeita e salva: ${marcada}.`);
+      } catch (e) { falha(e); botao.disabled = false; }
+    };
+
+    const pedirConfirmacao = (marcada) => {
+      const descricaoClasse = CLASSES.find((c) => c[0] === marcada)?.[1] || '';
+      limpar(confirmacao);
+      confirmacao.hidden = false;
+      salvar.hidden = true;
+      confirmacao.append(
+        el('p', {}, 'Confirmar a avaliação como ', el('strong', {}, `${marcada} — ${descricaoClasse}`), '?',
+          minha ? '' : ' Ao confirmar, a próxima lâmina que você ainda não avaliou abre sozinha.'),
+        el('div', { class: 'botoes botoes--linha' },
+          el('button', { class: 'btn btn-confirmar', type: 'button', onclick: (ev) => confirmar(ev.currentTarget, marcada) },
+            minha ? 'Confirmar' : 'Confirmar e ir para a próxima'),
+          el('button', { class: 'btn btn--sec', type: 'button', onclick: fecharConfirmacao }, 'Voltar')));
+      confirmacao.querySelector('.btn-confirmar').focus();
+    };
+
     const form = el('form', { class: 'aval-form', novalidate: true,
-      onsubmit: async (ev) => {
+      onsubmit: (ev) => {
         ev.preventDefault();
         caixa.hidden = true;
         const marcada = avaliacao.valor();
         if (!marcada || !SIGLAS.has(marcada)) { falha(new Error('Escolha uma classificação de Bethesda.')); return; }
-        salvar.disabled = true;
-        try {
-          const a = await salvarAvaliacao({
-            slideId: l.id, classificacao: marcada, descricao: desc.value.trim(), observacoes: obs.value.trim(),
-          });
-          estado.minhas.set(l.id, a);
-          const antes = estado.votos?.get(l.id) || 0;
-          if (estado.votos && !minha) estado.votos.set(l.id, antes + 1);
-          if (estado.resumo) {
-            const lista = estado.resumo.get(l.id) || [];
-            lista.push({ classificacao: marcada, ia: null, confianca: null });
-            estado.resumo.set(l.id, lista);
-          }
-          desenharPainel();
-          renderizar();
-          atualizarInfoVisor();
-        } catch (e) { falha(e); salvar.disabled = false; }
+        pedirConfirmacao(marcada);
       } },
     el('h3', { class: 'painel__titulo' }, minha ? 'Refazer sua avaliação' : 'Sua classificação (Bethesda)'),
-    el('p', { class: 'pequeno' }, 'Toque na classe. A avaliação é cega: as classificações das outras pessoas só aparecem se você ligar a opção no topo da página.'),
+    el('p', { class: 'pequeno' }, 'Toque na classe (ou use as teclas 1 a 8) e confirme com Enter. A avaliação é cega: as classificações das outras pessoas só aparecem se você ligar a opção no topo da página.'),
     avaliacao.grade,
     el('details', { class: 'detalhes-texto' },
       el('summary', {}, 'Descrição e observações (opcional)'),
       desc, obs),
-    salvar);
+    salvar,
+    confirmacao,
+    minha ? null : el('div', { class: 'aval-acoes' },
+      el('button', { class: 'btn btn--sec btn--mini', type: 'button', onclick: async (ev) => {
+        const b = ev.currentTarget; b.disabled = true;
+        try {
+          const prox = await proximaPendente(l.id);
+          if (prox) abrirVisor(prox, 'Lâmina pulada. Esta é a próxima pendente.');
+          else avisoVisor('Não há outras lâminas pendentes na lista atual.', 'info');
+        } finally { b.disabled = false; }
+      } }, 'Pular, sem avaliar')));
     painelEl.append(form);
   }
 
@@ -712,6 +869,41 @@ function desenharPainel(refazer = false) {
     painelAnalises(l, minha, falha)));
   painelEl.append(caixa);
 }
+
+/**
+ * Próxima lâmina ainda não avaliada por mim, depois da atual na ordem da lista (e, no fim, voltando
+ * ao começo). Se a lista carregada acabou e o catálogo tem mais páginas, carrega a próxima.
+ */
+async function proximaPendente(idAtual, ordem) {
+  const procurar = (ids) => {
+    const i = ids.indexOf(idAtual);
+    const ordemBusca = [...ids.slice(i + 1), ...ids.slice(0, Math.max(i, 0))];
+    for (const id of ordemBusca) {
+      if (id !== idAtual && !estado.minhas.has(id)) { const l = lamPorId(id); if (l) return l; }
+    }
+    return null;
+  };
+  let achou = procurar(ordem || filtradas().map((x) => x.id));
+  while (!achou && !estado.fim && !estado.erro) {
+    await carregarMais();
+    achou = procurar(filtradas().map((x) => x.id));
+  }
+  return achou;
+}
+
+// Atalhos no visor: 1 a 8 escolhem a classe de Bethesda; Enter avança (avaliar → confirmar).
+document.addEventListener('keydown', (e) => {
+  if (!visor.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  if (/^[1-8]$/.test(e.key)) {
+    const b = painelEl.querySelectorAll('.bethesda-btn')[Number(e.key) - 1];
+    if (b) { e.preventDefault(); b.click(); }
+  } else if (e.key === 'Enter' && t?.tagName !== 'BUTTON') {
+    const alvo = painelEl.querySelector('.btn-confirmar') || painelEl.querySelector('.aval-form button[type="submit"]:not([hidden])');
+    if (alvo) { e.preventDefault(); alvo.click(); }
+  }
+}, true);
 
 function confirmarExclusao(botao, l, falha) {
   const dono = botao.parentElement;
@@ -956,12 +1148,28 @@ function atualizarBarraSelecao() {
   selTexto.textContent = n === 0 ? 'Nenhuma lâmina selecionada' : `${n} lâmina${n > 1 ? 's' : ''} selecionada${n > 1 ? 's' : ''}`;
   selAnalisar.disabled = n === 0;
   $('#selecao-limpar').disabled = n === 0;
+  $('#barra-pastas').hidden = estado.laminas.length === 0;
+  $('#selecao-guardar').disabled = n === 0;
+  $('#selecao-tirar').disabled = n === 0;
 }
 
 $('#selecao-todas').addEventListener('click', () => {
   for (const l of filtradas()) estado.selecionadas.add(l.id);
   for (const c of grade.querySelectorAll('.sel input')) c.checked = true;
   atualizarBarraSelecao();
+});
+$('#selecao-todas-filtro').addEventListener('click', async (ev) => {
+  const b = ev.currentTarget;
+  b.disabled = true;
+  const rotulo = b.textContent;
+  try {
+    if (!estado.fim) {
+      b.textContent = 'Carregando o catálogo…';
+      await carregarTodas();
+    }
+  } finally { b.disabled = false; b.textContent = rotulo; }
+  for (const l of filtradas()) estado.selecionadas.add(l.id);
+  renderizar();
 });
 $('#selecao-limpar').addEventListener('click', () => {
   estado.selecionadas.clear();
@@ -1109,6 +1317,7 @@ async function abrirFormulario(l = null) {
   fProg.textContent = '';
   fSalvar.disabled = false;
   fFoto.value = '';
+  $('#f-camera').value = '';
   fFotoInfo.textContent = l ? 'Deixe em branco para manter a foto atual.' : 'Obrigatória. A foto é reduzida no seu aparelho antes de enviar.';
   fPrevia.hidden = true;
   fPrevia.removeAttribute('src');
@@ -1127,12 +1336,13 @@ async function abrirFormulario(l = null) {
   }
 }
 
-fFoto.addEventListener('change', async () => {
+/** Prepara (reduz) a foto escolhida na câmera ou na galeria e mostra a prévia no formulário. */
+async function prepararFoto(f) {
   erroForm('');
   imagemPronta = null;
-  const f = fFoto.files?.[0];
   if (!f) { fPrevia.hidden = true; return; }
   fFotoInfo.textContent = 'Preparando a imagem…';
+  fSalvar.disabled = true;
   try {
     imagemPronta = await comprimirImagem(f);
     fPrevia.src = imagemPronta;
@@ -1142,7 +1352,25 @@ fFoto.addEventListener('change', async () => {
   } catch (e) {
     fFotoInfo.textContent = '';
     erroForm(e.message);
-  }
+  } finally { fSalvar.disabled = false; }
+}
+
+const fCamera = $('#f-camera');
+$('#f-camera-btn').addEventListener('click', () => fCamera.click());
+$('#f-galeria-btn').addEventListener('click', () => fFoto.click());
+fFoto.addEventListener('change', () => prepararFoto(fFoto.files?.[0]));
+fCamera.addEventListener('change', () => prepararFoto(fCamera.files?.[0]));
+
+// "Foto rápida": abre direto a câmera do celular; ao voltar, o formulário já vem com a foto,
+// o próximo ID livre e a data de hoje, faltando só a classificação.
+const camRapida = $('#camera-rapida');
+$('#nova-camera').addEventListener('click', () => camRapida.click());
+camRapida.addEventListener('change', () => {
+  const f = camRapida.files?.[0];
+  camRapida.value = ''; // permite tirar outra foto logo depois
+  if (!f) return;
+  abrirFormulario(null); // zera o formulário de forma síncrona; o ID livre chega logo depois
+  prepararFoto(f);
 });
 
 form.addEventListener('submit', async (ev) => {
@@ -1188,6 +1416,16 @@ $('#nova').addEventListener('click', () => abrirFormulario(null));
 buscaEl.addEventListener('input', renderizar);
 filtroVotosEl.addEventListener('change', renderizar);
 filtroPastaEl.addEventListener('change', renderizar);
+filtroMinhaEl.addEventListener('change', renderizar);
+ordemEl.addEventListener('change', renderizar);
+uploadDeEl.addEventListener('change', renderizar);
+uploadAteEl.addEventListener('change', renderizar);
+filtroUploadEl.addEventListener('change', () => {
+  const p = filtroUploadEl.value === 'periodo';
+  $('#periodo-caixa').hidden = !p;
+  $('#periodo-caixa2').hidden = !p;
+  renderizar();
+});
 maisBtn.addEventListener('click', carregarMais);
 todasBtn.addEventListener('click', carregarTodas);
 filtroLesaoEl.addEventListener('change', () => renderizar());
@@ -1519,6 +1757,150 @@ dlIniciar.addEventListener('click', async () => {
   }
 });
 
+// ------------------------------------------------------------ pastas pessoais
+
+const dlgPastas = $('#dlg-pastas');
+const pastasMsg = $('#pastas-msg');
+const pastasErro = $('#pastas-erro');
+const pastasLista = $('#pastas-lista');
+const destinoEl = $('#selecao-pasta');
+const novaPastaNome = $('#pasta-nova-nome');
+
+function msgPastas(t) { pastasMsg.textContent = t || ''; }
+function erroPastas(msg) { pastasErro.hidden = !msg; pastasErro.textContent = msg || ''; }
+function motivoPastas(e) {
+  return e?.tipo === 'permissao'
+    ? 'O banco recusou a operação nas pastas. Publique as regras de firebase/firestore.rules.sugerido (coleções "pastas" e "pastaItens") no console do Firebase.'
+    : (e?.message || String(e));
+}
+
+async function carregarPastas() {
+  try {
+    const r = await minhasPastas();
+    estado.pastas = r.pastas;
+    estado.itensPasta = r.itens;
+    estado.pastasErro = '';
+    msgPastas('');
+  } catch (e) {
+    estado.pastasErro = motivoPastas(e);
+    msgPastas(`Pastas indisponíveis: ${estado.pastasErro}`);
+    console.warn('Pastas indisponíveis:', e);
+  }
+  renderizar();
+}
+
+/** Coloca as lâminas selecionadas na pasta (ou, com null, tira de qualquer pasta). */
+async function moverSelecionadas(pastaId) {
+  const ids = [...estado.selecionadas];
+  if (!ids.length) return;
+  const botoes = [$('#selecao-guardar'), $('#selecao-tirar')];
+  for (const b of botoes) b.disabled = true;
+  msgPastas('Salvando no banco de dados…');
+  try {
+    await colocarNaPasta(ids, pastaId);
+    for (const id of ids) {
+      if (pastaId) estado.itensPasta.set(id, pastaId); else estado.itensPasta.delete(id);
+    }
+    estado.selecionadas.clear();
+    const nome = pastaId ? pastaPorId(pastaId)?.nome : null;
+    msgPastas(pastaId
+      ? `${ids.length} lâmina${ids.length > 1 ? 's' : ''} salva${ids.length > 1 ? 's' : ''} em “${nome}”.`
+      : `${ids.length} lâmina${ids.length > 1 ? 's' : ''} fora das pastas.`);
+    estado.pastasErro = '';
+    renderizar();
+  } catch (e) {
+    msgPastas(`Não foi possível salvar: ${motivoPastas(e)}`);
+    atualizarBarraSelecao();
+  }
+}
+
+destinoEl.addEventListener('change', () => { if (destinoEl.value === '__nova__') { destinoEl.value = ''; abrirPastas(true); } });
+$('#selecao-guardar').addEventListener('click', () => {
+  if (!destinoEl.value) { msgPastas('Escolha a pasta de destino na lista.'); destinoEl.focus(); return; }
+  moverSelecionadas(destinoEl.value);
+});
+$('#selecao-tirar').addEventListener('click', () => moverSelecionadas(null));
+$('#pastas-gerenciar').addEventListener('click', () => abrirPastas(false));
+$('#pastas-fechar').addEventListener('click', () => dlgPastas.close());
+dlgPastas.addEventListener('click', (e) => { if (e.target === dlgPastas) dlgPastas.close(); });
+
+function abrirPastas(focarNova) {
+  erroPastas(estado.pastasErro);
+  const n = estado.selecionadas.size;
+  $('#pasta-colocar-caixa').hidden = n === 0;
+  $('#pasta-colocar-txt').textContent = `Já colocar nesta pasta as ${n} lâmina${n > 1 ? 's' : ''} selecionada${n > 1 ? 's' : ''}`;
+  desenharListaPastas();
+  if (!dlgPastas.open) dlgPastas.showModal();
+  if (focarNova) novaPastaNome.focus();
+}
+
+function desenharListaPastas() {
+  limpar(pastasLista);
+  if (!estado.pastas.length) {
+    pastasLista.append(el('p', { class: 'pequeno' }, 'Você ainda não criou nenhuma pasta.'));
+    return;
+  }
+  for (const p of estado.pastas) {
+    const n = contagemDaPasta(p.id);
+    const linha = el('div', { class: 'pasta-linha' });
+    const nome = el('span', { class: 'pasta-linha__nome' }, `📁 ${p.nome} `, el('span', { class: 'pequeno' }, `(${n} lâmina${n === 1 ? '' : 's'})`));
+    const ver = el('button', { class: 'btn btn--sec btn--mini', type: 'button', onclick: () => {
+      filtroPastaEl.value = `p:${p.id}`; dlgPastas.close(); renderizar();
+    } }, 'Ver lâminas');
+    const ren = el('button', { class: 'btn btn--sec btn--mini', type: 'button', onclick: () => {
+      limpar(linha);
+      const campo = el('input', { type: 'text', maxlength: 60, value: p.nome, 'aria-label': 'Novo nome da pasta' });
+      linha.append(campo,
+        el('button', { class: 'btn btn--mini', type: 'button', onclick: async (ev) => {
+          ev.currentTarget.disabled = true;
+          try { p.nome = await renomearPasta(p.id, campo.value); estado.pastas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); erroPastas(''); renderizar(); desenharListaPastas(); }
+          catch (e) { erroPastas(motivoPastas(e)); ev.currentTarget.disabled = false; }
+        } }, 'Salvar nome'),
+        el('button', { class: 'btn btn--sec btn--mini', type: 'button', onclick: desenharListaPastas }, 'Cancelar'));
+      campo.focus(); campo.select();
+    } }, 'Renomear');
+    const exc = el('button', { class: 'btn btn--sec btn--mini', type: 'button', onclick: () => {
+      limpar(linha);
+      linha.append(el('span', { class: 'pasta-linha__nome pequeno' }, `Excluir a pasta “${p.nome}”? As lâminas continuam no catálogo.`),
+        el('button', { class: 'btn btn--mini', type: 'button', onclick: async (ev) => {
+          ev.currentTarget.disabled = true;
+          const ids = [...estado.itensPasta].filter(([, v]) => v === p.id).map(([k]) => k);
+          try {
+            await excluirPasta(p.id, ids);
+            for (const id of ids) estado.itensPasta.delete(id);
+            estado.pastas = estado.pastas.filter((x) => x.id !== p.id);
+            if (filtroPastaEl.value === `p:${p.id}`) filtroPastaEl.value = 'todas';
+            erroPastas(''); renderizar(); desenharListaPastas();
+          } catch (e) { erroPastas(motivoPastas(e)); ev.currentTarget.disabled = false; }
+        } }, 'Sim, excluir'),
+        el('button', { class: 'btn btn--sec btn--mini', type: 'button', onclick: desenharListaPastas }, 'Cancelar'));
+    } }, 'Excluir');
+    linha.append(nome, ver, ren, exc);
+    pastasLista.append(linha);
+  }
+}
+
+$('#pasta-nova-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const nome = novaPastaNome.value.trim();
+  if (!nome) { erroPastas('Dê um nome à pasta.'); return; }
+  if (estado.pastas.some((p) => p.nome.toLowerCase() === nome.toLowerCase())) { erroPastas('Já existe uma pasta com esse nome.'); return; }
+  const botao = ev.submitter || $('#pasta-nova-form button');
+  botao.disabled = true;
+  try {
+    const nova = await criarPasta(nome);
+    estado.pastas.push(nova);
+    estado.pastas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    novaPastaNome.value = '';
+    erroPastas('');
+    const colocar = !$('#pasta-colocar-caixa').hidden && $('#pasta-colocar').checked && estado.selecionadas.size > 0;
+    if (colocar) await moverSelecionadas(nova.id);
+    renderizar();
+    if (colocar) dlgPastas.close(); else { abrirPastas(false); }
+  } catch (e) { erroPastas(motivoPastas(e)); }
+  finally { botao.disabled = false; }
+});
+
 const painelConexao = $('#conexao');
 const textoConexao = $('#conexao-texto');
 const erroConexao = $('#erro-conexao');
@@ -1546,6 +1928,7 @@ async function iniciar() {
   try { estado.minhasIA = await minhasPredicoes(); } catch (e) { console.warn('Minhas predições indisponíveis:', e); }
   carregarMais();
   carregarVotos();
+  carregarPastas();
 }
 
 tentarBtn.addEventListener('click', iniciar);

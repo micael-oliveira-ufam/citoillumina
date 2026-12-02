@@ -425,3 +425,20 @@ dialog.visor:not(.visor--form) { width: min(1120px, 96vw); }
 .metrica__rotulo { font-size: .85rem; }
 #cmp-resultado h3 { margin: 1rem 0 .4rem; }
 #cmp-resultado h4 { margin: 1rem 0 .3rem; }
+
+/* ---- catálogo: pastas, filtros por data, avaliação rápida ---- */
+.campo--periodo input { min-width: 150px; }
+.rotulo-inline { font-size: 14px; }
+#selecao-pasta { font: inherit; padding: 8px 10px; min-height: 40px; border: 1px solid #b9c8d2; border-radius: 10px; background: #fff; color: var(--tinta); max-width: 100%; }
+.pasta-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0; border-top: 1px solid var(--linha); }
+.pasta-linha:first-child { border-top: 0; }
+.pasta-linha__nome { flex: 1 1 180px; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.pasta-linha input[type="text"] { flex: 1 1 180px; font: inherit; padding: 8px 10px; min-height: 40px; border: 1px solid #b9c8d2; border-radius: 10px; }
+.lamina__pasta--minha { font-weight: 700; }
+.visor__aviso { margin: 0; padding: 8px 14px; font-weight: 700; background: #e7f4ec; color: #14532d; border-bottom: 1px solid #b7dcc5; }
+.visor__aviso--info { background: #ede9fe; color: #3b1c80; border-bottom-color: #d4c8f5; }
+.confirmar-aval { margin-top: 10px; padding: 12px; border: 2px solid #6d3fc4; border-radius: 12px; background: #f6f2ff; }
+.confirmar-aval p { margin: 0 0 10px; }
+.confirmar-aval .botoes--linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.aval-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.aval-acoes > .btn { flex: 1 1 140px; }

@@ -42,6 +42,29 @@ service cloud.firestore {
                         || get(/databases/$(database)/documents/slides/$(resource.data.slideId)).data.creatorId == request.auth.uid);
     }
 
+    // Pastas pessoais do catálogo: só o dono lê e grava (ninguém vê as pastas dos outros).
+    // As consultas do site sempre filtram por userId == uid, o que as regras exigem para listar.
+    match /pastas/{id} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create, update: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && id.matches(request.auth.uid + '_.*')
+                    && request.resource.data.nome is string
+                    && request.resource.data.nome.size() > 0
+                    && request.resource.data.nome.size() <= 60;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Vínculo lâmina → pasta (um documento por lâmina e por pessoa: uid_slideId).
+    match /pastaItens/{id} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create, update: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && id == request.auth.uid + '_' + request.resource.data.slideId
+                    && request.resource.data.pastaId is string;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
     // Predição da IA interna (um documento por lâmina e por quem analisou).
     // Qualquer usuário autenticado lê (para o filtro por tipo de lesão, quando liberado);
     // só grava o próprio resultado.

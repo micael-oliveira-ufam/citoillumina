@@ -55,6 +55,9 @@ class ControleCatalogo extends ChangeNotifier {
   Map<String, int>? _votos;
   final Map<String, Avaliacao> _minhas = {};
   final Map<String, PredicaoSalva> _predicoes = {};
+  final List<Pasta> _pastas = [];
+  final Map<String, String> _vinculos = {}; // lâmina -> pasta (só as minhas)
+  String? _erroPastas;
   String? _proximoToken;
   bool _fim = false;
   bool _carregando = false;
@@ -78,6 +81,27 @@ class ControleCatalogo extends ChangeNotifier {
 
   /// Predição de IA que o próprio usuário gravou para a lâmina, se houver.
   PredicaoSalva? predicaoDe(String slideId) => _predicoes[slideId];
+
+  /// Pastas pessoais do usuário (vazio sem login).
+  List<Pasta> get pastas => List.unmodifiable(_pastas);
+
+  /// Motivo, se o banco não deixou ler ou gravar as pastas (ex.: regras ainda não publicadas).
+  String? get erroPastas => _erroPastas;
+
+  /// ID da pasta em que a lâmina está, ou null.
+  String? pastaIdDe(String slideId) => _vinculos[slideId];
+
+  Pasta? pastaDe(String slideId) {
+    final id = _vinculos[slideId];
+    if (id == null) return null;
+    for (final p in _pastas) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  int contagemDaPasta(String pastaId) =>
+      _vinculos.values.where((v) => v == pastaId).length;
 
   bool ehCriador(Lamina l) =>
       usuario != null && l.criadorId != null && l.criadorId == usuario!.uid;
@@ -156,7 +180,21 @@ class ControleCatalogo extends ChangeNotifier {
     final u = usuario;
     _minhas.clear();
     _predicoes.clear();
+    _pastas.clear();
+    _vinculos.clear();
+    _erroPastas = null;
     if (u != null) {
+      try {
+        _pastas.addAll(await remoto.pastasDoUsuario(u.uid));
+        _vinculos.addAll(await remoto.vinculosDoUsuario(u.uid));
+      } on ErroCatalogo catch (e) {
+        _erroPastas = e.tipo == TipoErroCatalogo.permissao
+            ? 'O banco recusou as pastas. Publique as regras de '
+                'firebase/firestore.rules.sugerido (coleções pastas e pastaItens).'
+            : e.mensagem;
+      } catch (e) {
+        _erroPastas = 'Pastas indisponíveis: $e';
+      }
       try {
         for (final a in await remoto.avaliacoesDoUsuario(u.uid)) {
           _minhas[a.slideId] = a;
@@ -176,6 +214,54 @@ class ControleCatalogo extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------------ escrita
+
+  Future<Pasta> criarPasta(String nome) async {
+    final u = _exigirUsuario();
+    final nova = await remoto.criarPasta(u.uid, nome);
+    _pastas
+      ..add(nova)
+      ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+    notifyListeners();
+    return nova;
+  }
+
+  Future<void> renomearPasta(Pasta p, String nome) async {
+    _exigirUsuario();
+    await remoto.renomearPasta(p.id, nome);
+    final i = _pastas.indexWhere((x) => x.id == p.id);
+    if (i >= 0) _pastas[i] = p.comNome(nome.trim());
+    _pastas.sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+    notifyListeners();
+  }
+
+  Future<void> excluirPasta(Pasta p) async {
+    final u = _exigirUsuario();
+    final ids = [
+      for (final e in _vinculos.entries)
+        if (e.value == p.id) e.key,
+    ];
+    await remoto.excluirPasta(u.uid, p.id, ids);
+    for (final id in ids) {
+      _vinculos.remove(id);
+    }
+    _pastas.removeWhere((x) => x.id == p.id);
+    notifyListeners();
+  }
+
+  /// Salva as lâminas na pasta (ou, com [pastaId] null, tira de qualquer pasta).
+  Future<void> colocarNaPasta(Iterable<String> slideIds, String? pastaId) async {
+    final u = _exigirUsuario();
+    final ids = slideIds.toList();
+    await remoto.colocarNaPasta(u.uid, ids, pastaId);
+    for (final id in ids) {
+      if (pastaId == null) {
+        _vinculos.remove(id);
+      } else {
+        _vinculos[id] = pastaId;
+      }
+    }
+    notifyListeners();
+  }
 
   UsuarioCatalogo _exigirUsuario() {
     final u = usuario;

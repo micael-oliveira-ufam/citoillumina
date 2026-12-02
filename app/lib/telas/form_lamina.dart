@@ -12,10 +12,18 @@ import '../tema.dart';
 /// automaticamente; não digite nome, prontuário ou qualquer dado que
 /// identifique a paciente.
 class FormLamina extends StatefulWidget {
-  const FormLamina({super.key, required this.controle, this.existente});
+  const FormLamina({
+    super.key,
+    required this.controle,
+    this.existente,
+    this.abrirCameraAoIniciar = false,
+  });
 
   final ControleCatalogo controle;
   final Lamina? existente;
+
+  /// Abre a câmera assim que a tela aparece ("Foto rápida").
+  final bool abrirCameraAoIniciar;
 
   @override
   State<FormLamina> createState() => _FormLaminaState();
@@ -49,6 +57,11 @@ class _FormLaminaState extends State<FormLamina> {
       _data = e.quando;
     } else {
       _sugerirId();
+      if (widget.abrirCameraAoIniciar) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _escolherFoto(ImageSource.camera);
+        });
+      }
     }
   }
 

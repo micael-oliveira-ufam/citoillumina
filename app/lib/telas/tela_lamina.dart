@@ -16,11 +16,20 @@ class TelaLamina extends StatefulWidget {
     required this.controle,
     required this.lamina,
     this.classificador,
+    this.fila = const [],
+    this.avisoInicial,
   });
 
   final ControleCatalogo controle;
   final Lamina lamina;
   final Classificador? classificador;
+
+  /// Lâminas na ordem em que a pessoa as via no catálogo (já filtradas e
+  /// ordenadas). Serve para saltar para a próxima ainda não avaliada.
+  final List<Lamina> fila;
+
+  /// Mensagem mostrada ao abrir (ex.: "Avaliação registrada").
+  final String? avisoInicial;
 
   @override
   State<TelaLamina> createState() => _TelaLaminaState();
@@ -31,12 +40,25 @@ class _TelaLaminaState extends State<TelaLamina> {
   final _descricao = TextEditingController();
   final _observacoes = TextEditingController();
   bool _salvando = false;
+  bool _confirmando = false;
+  late final List<Lamina> _fila = [...widget.fila];
   bool _refazendo = false;
   bool _analisando = false;
   Analise? _analise;
 
   ControleCatalogo get _c => widget.controle;
   Lamina get _l => widget.lamina;
+
+  @override
+  void initState() {
+    super.initState();
+    final aviso = widget.avisoInicial;
+    if (aviso != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _aviso(aviso);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -75,13 +97,77 @@ class _TelaLaminaState extends State<TelaLamina> {
     try {
       await _c.avaliar(_l, escolha, _descricao.text, _observacoes.text);
       if (!mounted) return;
-      setState(() => _refazendo = false);
+      setState(() {
+        _refazendo = false;
+        _confirmando = false;
+      });
+      if (_fila.isNotEmpty) {
+        final proxima = await _proximaPendente();
+        if (!mounted) return;
+        if (proxima != null) {
+          _irPara(proxima, 'Avaliação registrada. Próxima lâmina pendente.');
+          return;
+        }
+        _aviso('Avaliação registrada. Não há mais lâminas pendentes.');
+        return;
+      }
       _aviso('Avaliação registrada. Ela fica visível só para você.');
     } catch (e) {
       if (mounted) _aviso('Não foi possível salvar: $e');
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
+  }
+
+  /// Próxima lâmina da fila, depois desta, que a pessoa ainda não avaliou.
+  /// Dá a volta ao fim da lista e carrega mais lâminas se for preciso.
+  Future<Lamina?> _proximaPendente() async {
+    Lamina? procurar() {
+      if (_fila.isEmpty) return null;
+      final atual = _fila.indexWhere((x) => x.id == _l.id);
+      for (var k = 1; k <= _fila.length; k++) {
+        final x = _fila[(atual + k) % _fila.length];
+        if (x.id != _l.id && _c.minhaAvaliacaoDe(x.id) == null) return x;
+      }
+      return null;
+    }
+
+    var achou = procurar();
+    var tentativas = 0;
+    while (achou == null && !_c.fim && tentativas < 5) {
+      final antes = _c.laminas.length;
+      await _c.carregarMais();
+      if (_c.laminas.length == antes) break;
+      final conhecidas = _fila.map((x) => x.id).toSet();
+      _fila.addAll(_c.laminas.where((x) => !conhecidas.contains(x.id)));
+      achou = procurar();
+      tentativas++;
+    }
+    return achou;
+  }
+
+  void _irPara(Lamina proxima, String aviso) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => TelaLamina(
+          controle: _c,
+          lamina: proxima,
+          classificador: widget.classificador,
+          fila: _fila,
+          avisoInicial: aviso,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pular() async {
+    final proxima = await _proximaPendente();
+    if (!mounted) return;
+    if (proxima == null) {
+      _aviso('Não há outra lâmina pendente.');
+      return;
+    }
+    _irPara(proxima, 'Lâmina anterior pulada, sem avaliação.');
   }
 
   /// Roda o classificador no aparelho e grava a predição no banco (se houver login).
@@ -270,6 +356,15 @@ class _TelaLaminaState extends State<TelaLamina> {
                   avaliacao: minha,
                   aoRefazer: () => _comecarRefazer(minha),
                 ),
+              if (logado && minha != null && !_refazendo && _fila.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: OutlinedButton.icon(
+                    onPressed: _pular,
+                    icon: const Icon(Icons.skip_next_outlined),
+                    label: const Text('Ir para a próxima pendente'),
+                  ),
+                ),
               if (mostrarFormulario) ...[
                 const Text(
                   'Sua avaliação cega',
@@ -334,11 +429,27 @@ class _TelaLaminaState extends State<TelaLamina> {
                         child: const Text('Cancelar'),
                       ),
                     const Spacer(),
+                    if (_fila.isNotEmpty && !_refazendo && !_confirmando)
+                      TextButton(
+                        onPressed: _salvando ? null : _pular,
+                        child: const Text('Pular'),
+                      ),
+                    const SizedBox(width: 8),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 48),
                       ),
-                      onPressed: _salvando ? null : _salvar,
+                      onPressed: _salvando || _confirmando
+                          ? null
+                          : () {
+                              if (_escolha == null) {
+                                _aviso('Escolha uma classificação.');
+                              } else if (_fila.isEmpty) {
+                                _salvar();
+                              } else {
+                                setState(() => _confirmando = true);
+                              }
+                            },
                       icon: _salvando
                           ? const SizedBox(
                               width: 18,
@@ -346,10 +457,57 @@ class _TelaLaminaState extends State<TelaLamina> {
                               child: CircularProgressIndicator(strokeWidth: 2.5),
                             )
                           : const Icon(Icons.check),
-                      label: const Text('Registrar avaliação'),
+                      label: Text(_fila.isEmpty
+                          ? 'Registrar avaliação'
+                          : 'Avaliar esta lâmina'),
                     ),
                   ],
                 ),
+                if (_confirmando && _escolha != null)
+                  Container(
+                    margin: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Cores.tealClaro,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Confirmar ${_escolha!.sigla} para esta lâmina?',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Depois de confirmar, abrimos a próxima lâmina ainda não avaliada.',
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton(
+                              onPressed: _salvando ? null : _salvar,
+                              child: _salvando
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                                    )
+                                  : const Text('Confirmar e ir para a próxima'),
+                            ),
+                            OutlinedButton(
+                              onPressed: _salvando
+                                  ? null
+                                  : () => setState(() => _confirmando = false),
+                              child: const Text('Voltar'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
               ],
               const SizedBox(height: 24),
               _BlocoIA(

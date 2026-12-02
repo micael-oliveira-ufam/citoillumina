@@ -363,3 +363,81 @@ export async function minhasPredicoes({ sinal } = {}) {
   }
   return mapa;
 }
+
+// ------------------------------------------------------------- pastas pessoais
+//
+// Cada pessoa organiza o catálogo nas próprias pastas; ninguém vê as pastas dos outros.
+//   pastas      id (= uid_codigo), userId, nome, createdAt
+//   pastaItens  id (= uid_slideId), userId, slideId, pastaId, createdAt
+// Uma lâmina fica em no máximo uma pasta por pessoa (mover = regravar o item).
+
+const NOME_RAIZ = `projects/${FIREBASE.projectId}/databases/${FIREBASE.databaseId}/documents`;
+
+/** Pastas e itens do usuário: { pastas: [{ id, nome, createdAt }], itens: Map(slideId -> pastaId) }. */
+export async function minhasPastas({ sinal } = {}) {
+  await entrar();
+  const uid = uidAtual();
+  const [docsPastas, docsItens] = await Promise.all([
+    consultar('pastas', 'userId', uid, { sinal, limite: 1000 }),
+    consultar('pastaItens', 'userId', uid, { sinal, limite: 20000 }),
+  ]);
+  const pastas = docsPastas.map(documentoParaObjeto)
+    .filter((p) => typeof p.nome === 'string' && p.nome)
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const itens = new Map();
+  for (const d of docsItens) {
+    const it = documentoParaObjeto(d);
+    if (it.slideId && it.pastaId) itens.set(it.slideId, it.pastaId);
+  }
+  return { pastas, itens };
+}
+
+/** Cria uma pasta e devolve { id, nome, createdAt }. */
+export async function criarPasta(nome) {
+  const uid = await entrar();
+  const limpo = String(nome || '').trim().slice(0, 60);
+  if (!limpo) throw new ErroFirestore('inesperado', 'Dê um nome à pasta.');
+  const id = `${uid}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const campos = { id, userId: uid, nome: limpo, createdAt: agora() };
+  const q = Object.keys(campos).map((k) => ['updateMask.fieldPaths', k]);
+  await chamar('PATCH', `/pastas/${encodeURIComponent(id)}`, { consulta: q, corpo: { fields: codificar(campos) } });
+  return { id, nome: limpo, createdAt: campos.createdAt };
+}
+
+export async function renomearPasta(id, nome) {
+  await entrar();
+  const limpo = String(nome || '').trim().slice(0, 60);
+  if (!limpo) throw new ErroFirestore('inesperado', 'Dê um nome à pasta.');
+  await chamar('PATCH', `/pastas/${encodeURIComponent(id)}`, {
+    consulta: [['updateMask.fieldPaths', 'nome']], corpo: { fields: codificar({ nome: limpo }) },
+  });
+  return limpo;
+}
+
+async function commitar(escritas) {
+  for (let i = 0; i < escritas.length; i += 400) {
+    await chamar('POST', ':commit', { corpo: { writes: escritas.slice(i, i + 400) }, tempoMs: 60000 });
+  }
+}
+
+/** Exclui a pasta e os vínculos dela (as lâminas continuam no catálogo). */
+export async function excluirPasta(id, slideIds) {
+  const uid = await entrar();
+  const escritas = (slideIds || []).map((s) => ({ delete: `${NOME_RAIZ}/pastaItens/${uid}_${s}` }));
+  escritas.push({ delete: `${NOME_RAIZ}/pastas/${id}` });
+  await commitar(escritas);
+}
+
+/**
+ * Coloca as lâminas na pasta (pastaId) ou tira de qualquer pasta (pastaId = null).
+ * Grava em lotes de até 400 operações.
+ */
+export async function colocarNaPasta(slideIds, pastaId) {
+  const uid = await entrar();
+  const t = agora();
+  const escritas = slideIds.map((s) => (pastaId
+    ? { update: { name: `${NOME_RAIZ}/pastaItens/${uid}_${s}`,
+      fields: codificar({ id: `${uid}_${s}`, userId: uid, slideId: s, pastaId, createdAt: t }) } }
+    : { delete: `${NOME_RAIZ}/pastaItens/${uid}_${s}` }));
+  await commitar(escritas);
+}

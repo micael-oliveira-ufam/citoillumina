@@ -185,6 +185,18 @@ class PredicaoSalva {
   String get id => '${slideId}_$userId';
 }
 
+/// Pasta pessoal do catálogo (coleção `pastas`): só o dono a vê. Os vínculos
+/// lâmina → pasta ficam na coleção `pastaItens`, um por lâmina e por pessoa.
+class Pasta {
+  const Pasta({required this.id, required this.nome, required this.criadaEm});
+
+  final String id;
+  final String nome;
+  final int criadaEm;
+
+  Pasta comNome(String novo) => Pasta(id: id, nome: novo, criadaEm: criadaEm);
+}
+
 String formatarData(DateTime d) {
   String dois(int n) => n.toString().padLeft(2, '0');
   return '${dois(d.day)}/${dois(d.month)}/${d.year}';
