@@ -9,43 +9,38 @@
   <meta name="theme-color" content="#4C1D95">
   <link rel="icon" href="img/citoilumina.svg">
   <link rel="preload" href="fontes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/site.css?v=8">
+  <link rel="stylesheet" href="css/site.css?v=9">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo" id="topo">
+  <div class="topo__in">
+    <a class="marca" href="index.html" aria-label="CitoIllumina: início">
+      <img src="img/citoilumina.svg" alt="" width="34" height="34">
+      <span><span class="marca__nome">CitoIllumina</span><span class="marca__sub">UFAM · SEMSA Manaus</span></span>
+    </a>
+    <nav class="abas" aria-label="Seções do site"><a href="index.html#inicio" data-secao="inicio">Início</a><a href="index.html#analise" data-secao="analise">Análise</a><a href="index.html#bethesda" data-secao="bethesda">Bethesda</a><a href="index.html#validacao" data-secao="validacao">Validação</a><a href="index.html#exemplos" data-secao="exemplos">Exemplos</a><a href="index.html#equipe" data-secao="equipe">Equipe</a><a href="index.html#dados" data-secao="dados">Dados</a><a href="catalogo.html" data-secao="catalogo" aria-current="page">Catálogo</a></nav>
+    <div class="topo__acoes">
+      <button class="btn btn--sec btn--mini btn--pilula" type="button" id="guia-abrir" data-guia-abrir>
+        <span aria-hidden="true">?</span> Como usar
+      </button>
+    </div>
+  </div>
+</header>
   <div class="pagina">
 
-<header class="cabecalho">
-  <div class="cab-linha">
-    <a class="cab-logo cab-logo--plataforma" href="index.html" aria-label="CitoIllumina: início"><img src="img/citoilumina.svg" alt="" width="86" height="86"></a>
-    <div class="cab-titulo">
-      <div class="sobrancelha">CitoIllumina · UFAM · IComp · SEMSA Manaus</div>
-      <h1>Sistema de Apoio ao Diagnóstico Citológico</h1>
-      <p class="subtitulo">Citologia em meio líquido classificada pelo Sistema Bethesda, com ConvNeXt Large e mapa de atenção Grad-CAM.</p>
-    </div>
-    <div class="cab-logos">
-      <img src="img/logo_ufam.png" alt="Universidade Federal do Amazonas" height="52">
-      <img src="img/logo-icomp.png" alt="Instituto de Computação, UFAM" height="52">
-      <img src="img/semsa.png" alt="Secretaria Municipal de Saúde de Manaus" height="52">
-    </div>
-  </div>
-  <div class="creditos">
-    <div class="credito-bloco"><div class="credito-titulo">Desenvolvimento</div>
-      <div class="credito-nome">Micael Davi Lima de Oliveira</div><div class="credito-sub">Iniciação Científica · FCF/UFAM</div></div>
-    <div class="credito-bloco"><div class="credito-titulo">Coordenação</div>
-      <div class="credito-nome">Prof. Dr. Toni Ricardo Martins</div><div class="credito-sub">Faculdade de Ciências Farmacêuticas · UFAM</div></div>
-    <div class="credito-bloco"><div class="credito-titulo">Pesquisadores parceiros · IComp/UFAM</div>
-      <div class="credito-nome">Profa. Dra. Fabíola Nakamura<br>Prof. Dr. Felipe Gomes de Oliveira</div></div>
-    <div class="credito-bloco"><div class="credito-titulo">Validação clínica · SEMSA Manaus</div>
-      <div class="credito-nome">Dra. Ivanete de Lima Sampaio · Dra. Carolina Marinho da Costa</div><div class="credito-sub">Especialistas clínicas e citopatologistas</div></div>
-  </div>
-  <div class="faixa-etica" role="note">Ferramenta acadêmica em desenvolvimento. O modelo foi treinado <strong>exclusivamente com acervos públicos de imagens</strong>; nenhuma amostra de paciente do serviço foi utilizada. Por isso o projeto <strong>ainda não possui aprovação de Comitê de Ética em Pesquisa (CEP/CONEP)</strong> e <strong>não pode ser usado para decisão clínica, laudo ou triagem assistencial</strong>.</div>
-</header>
-<nav class="abas" aria-label="Seções do site"><a href="index.html#inicio" data-secao="inicio">Início</a><a href="index.html#analise" data-secao="analise">Análise</a><a href="index.html#bethesda" data-secao="bethesda">Sistema Bethesda</a><a href="index.html#validacao" data-secao="validacao">Validação do algoritmo</a><a href="index.html#exemplos" data-secao="exemplos">Imagens de teste</a><a href="index.html#equipe" data-secao="equipe">Equipe e parcerias</a><a href="index.html#dados" data-secao="dados">Dados e créditos</a><a href="catalogo.html" data-secao="catalogo" aria-current="page">Catálogo de lâminas</a></nav>
+<details class="faixa-etica">
+  <summary><span class="faixa-etica__icone" aria-hidden="true">!</span><span><strong>Uso acadêmico.</strong> Não serve para decisão clínica, laudo ou triagem.</span><span class="faixa-etica__mais">Saiba mais</span></summary>
+  <p>Ferramenta acadêmica em desenvolvimento. O modelo foi treinado <strong>exclusivamente com acervos públicos de imagens</strong>; nenhuma amostra de paciente do serviço foi utilizada. Por isso o projeto <strong>ainda não possui aprovação de Comitê de Ética em Pesquisa (CEP/CONEP)</strong> e <strong>não pode ser usado para decisão clínica, laudo ou triagem assistencial</strong>.</p>
+</details>
     <main id="conteudo" tabindex="-1">
 
-    <h2 class="titulo-secao">Catálogo de lâminas</h2>
-    <p class="legenda">Catálogo Eletrônico de Lâminas de Citopatologia do Laboratório Profº Sebastião Marinho (CitoAtlas). Consulte, cadastre e avalie lâminas.</p>
+    <div class="cat-cab">
+      <p class="sobrancelha">Lab. Prof. Sebastião Marinho · CitoAtlas</p>
+      <h1 class="cat-cab__titulo">Catálogo de lâminas</h1>
+      <p class="subtitulo">Avalie lâminas às cegas, cadastre novas e compare a sua leitura com a IA.</p>
+    </div>
 <div id="conexao" class="cartao" hidden>
       <p id="conexao-texto" role="status"></p>
       <p class="aviso aviso--erro" id="erro-conexao" role="alert" hidden></p>
@@ -53,123 +48,149 @@
     </div>
 
     <div id="catalogo" hidden>
-      <div class="aviso">
-        <strong>Avaliação cega.</strong> Para não influenciar quem ainda vai avaliar, esta página
-        <strong>não mostra classificações, descrições nem avaliadores</strong> das lâminas de outras
-        pessoas: só a imagem, o ID, a data e quantas avaliações cada lâmina já recebeu. O quórum
-        oficial exige a concordância de pelo menos 3 citopatologistas. Você pode cadastrar lâminas,
-        avaliar as dos outros (análise humana), editar ou excluir as suas, e depois comparar a sua leitura com a
-        <strong>IA interna</strong> e com um <strong>validador externo</strong>. Também dá para selecionar várias
-        lâminas e analisá-las com a IA de uma vez.
+      <div class="cat-acoes">
+        <button class="btn" id="nova" type="button"><span aria-hidden="true">+</span> Cadastrar lâmina</button>
+        <button class="btn btn--sec" id="nova-camera" type="button">Foto pela câmera</button>
+        <details class="nota-cega" id="nota-cega">
+          <summary><span class="nota-cega__icone" aria-hidden="true">◐</span> Avaliação cega: como funciona?</summary>
+          <div class="nota-cega__corpo">
+            <p>Para não influenciar quem ainda vai avaliar, o catálogo <strong>não mostra classificações, descrições nem avaliadores</strong> das lâminas de outras pessoas: só a imagem, o ID, a data e quantas avaliações cada uma já recebeu.</p>
+            <p>O consenso oficial exige a concordância de pelo menos <strong>3 citopatologistas</strong>. Depois de avaliar, você pode comparar a sua leitura com a IA.</p>
+          </div>
+        </details>
       </div>
-      <p class="botoes botoes--linha">
-        <button class="btn" id="nova" type="button">+ Cadastrar lâmina</button>
-        <button class="btn btn--sec" id="nova-camera" type="button">📷 Foto rápida pela câmera</button>
-        <input class="so-leitor" type="file" id="camera-rapida" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
-      </p>
+      <!-- Abre direto a câmera do celular; o formulário já volta com a foto. -->
+      <input id="camera-rapida" type="file" accept="image/*" capture="environment" hidden
+             aria-label="Tirar foto da lâmina com a câmera">
 
-      <div class="barra" role="search">
-        <div class="campo campo--busca">
-          <label for="busca">Buscar pelo ID (ex.: L-0012)</label>
-          <input id="busca" type="search" autocomplete="off" placeholder="L-0001">
+      <div class="cat-ferramentas" role="search">
+        <div class="busca">
+          <label for="busca" class="so-leitor">Buscar pelo ID da lâmina</label>
+          <svg class="busca__icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="busca" type="search" autocomplete="off" placeholder="Buscar pelo ID (ex.: L-0012)">
         </div>
-        <div class="campo">
-          <label for="filtro-votos">Avaliações</label>
-          <select id="filtro-votos">
-            <option value="todas">Todas</option>
-            <option value="sem">Sem votos</option>
-            <option value="andamento">Em andamento (1 ou 2)</option>
-            <option value="quorum">Quórum atingido (3 ou mais)</option>
-          </select>
+        <div class="segmento" id="segmento-minha" role="radiogroup" aria-label="Quais lâminas mostrar">
+          <button type="button" role="radio" data-valor="todas" aria-checked="true">Todas</button>
+          <button type="button" role="radio" data-valor="pendentes" aria-checked="false">Para avaliar</button>
+          <button type="button" role="radio" data-valor="avaliadas" aria-checked="false">Já avaliei</button>
         </div>
-        <div class="campo">
-          <label for="filtro-minha">Minha avaliação</label>
-          <select id="filtro-minha">
-            <option value="todas">Todas</option>
-            <option value="pendentes">Pendentes (ainda não avaliei)</option>
-            <option value="avaliadas">Já avaliadas por mim</option>
-          </select>
+        <!-- O filtro real continua sendo este select: os botões acima só o controlam. -->
+        <select id="filtro-minha" hidden aria-hidden="true" tabindex="-1">
+          <option value="todas">Todas</option>
+          <option value="pendentes">Ainda não avaliei</option>
+          <option value="avaliadas">Já avaliei</option>
+        </select>
+        <div class="cat-ferramentas__dir">
+          <button class="btn btn--sec" id="filtros-abrir" type="button" aria-expanded="false" aria-controls="painel-filtros">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            Filtros <span class="contador" id="filtros-ativos" hidden></span>
+          </button>
+          <div class="menu" id="menu-mais">
+            <button class="btn btn--sec" id="menu-mais-btn" type="button" aria-expanded="false" aria-controls="menu-mais-lista">Mais <span aria-hidden="true">▾</span></button>
+            <div class="menu__lista" id="menu-mais-lista" hidden>
+              <p class="menu__grupo">Seleção</p>
+              <button type="button" id="selecao-todas">Selecionar as visíveis</button>
+              <button type="button" id="selecao-todas-filtro">Selecionar todas do filtro</button>
+              <button type="button" id="pastas-gerenciar">Minhas pastas</button>
+              <p class="menu__grupo">Ferramentas</p>
+              <button type="button" id="abrir-comparar">Comparar IA × IA e IA × humano</button>
+              <button type="button" id="baixar-classes">Baixar imagens por classe (.zip)</button>
+            </div>
+          </div>
         </div>
-        <div class="campo">
-          <label for="filtro-pasta">Pasta</label>
-          <select id="filtro-pasta">
-            <option value="todas">Todas as pastas</option>
-            <option value="__sem__">Sem pasta</option>
-          </select>
+      </div>
+
+      <div class="painel-filtros" id="painel-filtros" hidden>
+        <div class="painel-filtros__grade">
+          <div class="campo">
+            <label for="filtro-votos">Avaliações recebidas</label>
+            <select id="filtro-votos">
+              <option value="todas">Todas</option>
+              <option value="sem">Sem votos</option>
+              <option value="andamento">Em andamento (1 ou 2)</option>
+              <option value="quorum">Consenso atingido (3 ou mais)</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="filtro-pasta">Minha pasta</label>
+            <select id="filtro-pasta">
+              <option value="todas">Todas as pastas</option>
+              <option value="__sem__">Sem pasta</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="filtro-upload">Data do cadastro</label>
+            <select id="filtro-upload">
+              <option value="todas">Qualquer data</option>
+              <option value="hoje">Hoje</option>
+              <option value="7">Últimos 7 dias</option>
+              <option value="30">Últimos 30 dias</option>
+              <option value="periodo">Período…</option>
+            </select>
+          </div>
+          <div class="campo campo--periodo" id="periodo-caixa" hidden>
+            <label for="upload-de">De</label>
+            <input id="upload-de" type="date">
+          </div>
+          <div class="campo campo--periodo" id="periodo-caixa2" hidden>
+            <label for="upload-ate">Até</label>
+            <input id="upload-ate" type="date">
+          </div>
+          <div class="campo">
+            <label for="ordem">Ordenar por</label>
+            <select id="ordem">
+              <option value="novos">Mais recentes</option>
+              <option value="antigos">Mais antigas</option>
+              <option value="id">ID da lâmina</option>
+              <option value="menos-votos">Menos avaliadas</option>
+              <option value="mais-votos">Mais avaliadas</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="filtro-lesao">Tipo de lesão</label>
+            <select id="filtro-lesao" disabled>
+              <option value="todas">Todos os tipos</option>
+            </select>
+          </div>
         </div>
-        <div class="campo">
-          <label for="filtro-upload">Data do upload</label>
-          <select id="filtro-upload">
-            <option value="todas">Qualquer data</option>
-            <option value="hoje">Hoje</option>
-            <option value="7">Últimos 7 dias</option>
-            <option value="30">Últimos 30 dias</option>
-            <option value="periodo">Período…</option>
-          </select>
+        <p class="pequeno" id="nota-lesao">Para filtrar por tipo de lesão, ligue “Mostrar classificações e predições da IA”, logo abaixo.</p>
+
+        <div class="exibicao" role="group" aria-labelledby="exibicao-titulo">
+          <p class="exibicao__titulo" id="exibicao-titulo">Exibição <span class="pequeno">· desligada por padrão, para manter a avaliação cega</span></p>
+          <label class="chave"><input type="checkbox" id="mostrar-ia"><span>Mostrar classificações e predições da IA</span></label>
+          <label class="chave"><input type="checkbox" id="mostrar-votos"><span>Mostrar votos realizados</span></label>
+          <fieldset class="campo fonte-ia" id="fonte-ia">
+            <legend>Qual IA mostrar</legend>
+            <label class="opcao"><input type="radio" name="fonte-ia" value="cito" checked>
+              <span><strong>CitoIllumina</strong> (modelo próprio): NILM, LSIL, HSIL e SCC, com a confiança registrada.</span></label>
+            <label class="opcao"><input type="radio" name="fonte-ia" value="viewer">
+              <span><strong>Cervical AI Viewer</strong> (ferramenta externa): classe mais grave detectada, com a imagem anotada.</span></label>
+          </fieldset>
         </div>
-        <div class="campo campo--periodo" id="periodo-caixa" hidden>
-          <label for="upload-de">De</label>
-          <input id="upload-de" type="date">
+        <div class="painel-filtros__rodape">
+          <button class="btn btn--sec btn--mini" id="filtros-limpar" type="button">Limpar filtros</button>
+          <button class="btn btn--mini" id="filtros-fechar" type="button">Ver lâminas</button>
         </div>
-        <div class="campo campo--periodo" id="periodo-caixa2" hidden>
-          <label for="upload-ate">Até</label>
-          <input id="upload-ate" type="date">
-        </div>
-        <div class="campo">
-          <label for="ordem">Ordenar por</label>
-          <select id="ordem">
-            <option value="recentes">Upload mais recente</option>
-            <option value="antigos">Upload mais antigo</option>
-            <option value="id">ID (L-0001…)</option>
-            <option value="menos-votos">Menos avaliações primeiro</option>
-            <option value="mais-votos">Mais avaliações primeiro</option>
-          </select>
-        </div>
-        <div class="campo">
-          <label for="filtro-lesao">Tipo de lesão</label>
-          <select id="filtro-lesao" disabled>
-            <option value="todas">Todos os tipos</option>
-          </select>
-        </div>
+      </div>
+
+      <div class="cat-resumo">
         <span class="contagem" id="contagem" aria-live="polite"></span>
       </div>
-      <p class="pequeno" id="nota-lesao">Para filtrar por tipo de lesão, marque “Mostrar classificações e predições da IA” abaixo. Sem isso, as classificações ficam ocultas para manter a avaliação cega.</p>
       <p class="aviso aviso--erro" id="aviso-banco" role="alert" hidden></p>
       <p class="pequeno" id="nota-votos" hidden></p>
-      <div class="exibicao" role="group" aria-labelledby="exibicao-titulo">
-        <p class="exibicao__titulo" id="exibicao-titulo">O que mostrar nas lâminas</p>
-        <label class="chave"><input type="checkbox" id="mostrar-ia"><span>Mostrar classificações e predições da IA</span></label>
-        <label class="chave"><input type="checkbox" id="mostrar-votos"><span>Mostrar votos realizados</span></label>
-        <fieldset class="campo fonte-ia" id="fonte-ia">
-          <legend>Predição de IA a mostrar (vale para cartões, visor e filtro)</legend>
-          <label class="opcao"><input type="radio" name="fonte-ia" value="cito" checked>
-            <span><strong>CitoIllumina</strong> (modelo próprio): NILM, LSIL, HSIL e SCC, com a confiança registrada.</span></label>
-          <label class="opcao"><input type="radio" name="fonte-ia" value="viewer">
-            <span><strong>Cervical AI Viewer</strong> (ferramenta externa): classe mais grave detectada, com a <strong>imagem anotada</strong> no lugar da foto original.</span></label>
-        </fieldset>
-        <p class="pequeno">Desligadas por padrão, para manter a avaliação cega. Quando ligadas, as informações aparecem nos cartões e no visualizador.</p>
-      </div>
-      <div class="barra-acoes">
-        <button class="btn btn--sec" id="baixar-classes" type="button">Baixar imagens por classe (.zip)</button>
-        <button class="btn" id="abrir-comparar" type="button">Comparar IA × IA e IA × humano</button>
-      </div>
 
-      <div id="selecao" class="barra barra--sel" hidden>
-        <span id="selecao-texto" aria-live="polite">Nenhuma lâmina selecionada</span>
-        <button class="btn btn--sec btn--mini" id="selecao-todas" type="button">Selecionar as visíveis</button>
-        <button class="btn btn--sec btn--mini" id="selecao-todas-filtro" type="button" title="Carrega o catálogo inteiro (se ainda não estiver) e seleciona todas as lâminas que passam pelos filtros">Selecionar todas as filtradas</button>
-        <button class="btn btn--sec btn--mini" id="selecao-limpar" type="button" disabled>Limpar seleção</button>
-        <button class="btn btn--mini" id="selecao-analisar" type="button" disabled>Analisar selecionadas com a IA</button>
+      <div id="selecao" class="barra-flutuante" role="region" aria-label="Lâminas selecionadas" hidden>
+        <span class="barra-flutuante__texto" id="selecao-texto" aria-live="polite">Nenhuma lâmina selecionada</span>
+        <button class="btn btn--mini" id="selecao-analisar" type="button" disabled>Analisar com a IA</button>
+        <div id="barra-pastas" class="barra-flutuante__pastas" hidden>
+          <label class="so-leitor" for="selecao-pasta">Pasta de destino</label>
+          <select id="selecao-pasta"><option value="">Escolha a pasta…</option></select>
+          <button class="btn btn--sec btn--mini" id="selecao-guardar" type="button" disabled>Guardar</button>
+          <button class="btn btn--sec btn--mini" id="selecao-tirar" type="button" disabled>Tirar da pasta</button>
+          <span class="pequeno" id="pastas-msg" role="status" aria-live="polite"></span>
+        </div>
+        <button class="btn btn--sec btn--mini" id="selecao-limpar" type="button" disabled>Limpar</button>
       </div>
-      <div id="barra-pastas" class="barra barra--sel" hidden>
-        <label class="rotulo-inline" for="selecao-pasta"><strong>Pastas</strong></label>
-        <select id="selecao-pasta" aria-label="Pasta de destino das lâminas selecionadas"></select>
-        <button class="btn btn--mini" id="selecao-guardar" type="button" disabled>Salvar selecionadas na pasta</button>
-        <button class="btn btn--sec btn--mini" id="selecao-tirar" type="button" disabled>Tirar da pasta</button>
-        <button class="btn btn--sec btn--mini" id="pastas-gerenciar" type="button">Gerenciar pastas</button>
-        <span class="pequeno" id="pastas-msg" role="status" aria-live="polite"></span>
-      </div>
-
       <div id="status" hidden></div>
       <div class="grade" id="grade"></div>
       <p class="pequeno aviso aviso--info" id="nota-parcial" hidden>O filtro por tipo de lesão considera só as lâminas já carregadas. Para filtrar o catálogo inteiro, clique em “Carregar todas as lâminas”.</p>
@@ -178,29 +199,6 @@
         <button class="btn btn--sec" id="todas" type="button" hidden>Carregar todas as lâminas</button>
       </div>
     </div>
-
-<dialog class="visor visor--form" id="dlg-pastas" aria-labelledby="pastas-titulo">
-    <div class="visor__in">
-      <div class="visor__topo">
-        <h2 id="pastas-titulo">Minhas pastas</h2>
-        <button class="btn btn--sec" id="pastas-fechar" type="button">Fechar</button>
-      </div>
-      <div class="form-corpo">
-        <p class="pequeno">As pastas são suas: ficam salvas no banco de dados, aparecem em qualquer aparelho em que você usar o catálogo e ninguém mais as vê. Excluir uma pasta não exclui as lâminas.</p>
-        <form class="barra" id="pasta-nova-form">
-          <div class="campo campo--busca"><label for="pasta-nova-nome">Nova pasta</label>
-            <input id="pasta-nova-nome" type="text" maxlength="60" autocomplete="off" placeholder="ex.: Lote de agosto, Para revisar"></div>
-          <button class="btn" type="submit">Criar pasta</button>
-        </form>
-        <label class="caixa-marcar" id="pasta-colocar-caixa" hidden>
-          <input type="checkbox" id="pasta-colocar" checked>
-          <span id="pasta-colocar-txt"></span>
-        </label>
-        <p class="aviso aviso--erro" id="pastas-erro" role="alert" hidden></p>
-        <div id="pastas-lista"></div>
-      </div>
-    </div>
-  </dialog>
 
 <dialog class="visor visor--form" id="lote" aria-labelledby="lote-titulo">
     <div class="visor__in">
@@ -293,13 +291,16 @@
       <div class="form-corpo">
         <div class="aviso aviso--atencao"><strong>Privacidade.</strong> Use apenas um código (L-0001…). Não escreva nome, prontuário ou qualquer dado que identifique o paciente, nem fotografe etiquetas com esses dados.</div>
         <div class="campo">
-          <label for="f-foto">Foto do campo microscópico</label>
-          <div class="botoes botoes--linha">
-            <button class="btn btn--sec" id="f-camera-btn" type="button">📷 Tirar foto com a câmera</button>
-            <button class="btn btn--sec" id="f-galeria-btn" type="button">🖼️ Escolher da galeria</button>
+          <span class="rotulo-inline"><strong>Foto do campo microscópico</strong></span>
+          <div class="botoes">
+            <button class="btn btn--sec btn--mini" id="f-camera-btn" type="button">Tirar foto</button>
+            <button class="btn btn--sec btn--mini" id="f-galeria-btn" type="button">Escolher da galeria</button>
           </div>
-          <input class="so-leitor" id="f-camera" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
-          <input class="so-leitor" id="f-foto" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true">
+          <!-- Os dois inputs ficam ocultos: quem clica nos botões acima é que os aciona. -->
+          <input id="f-foto" type="file" accept="image/jpeg,image/png,image/webp" hidden
+                 aria-label="Escolher a foto da lâmina em um arquivo">
+          <input id="f-camera" type="file" accept="image/*" capture="environment" hidden
+                 aria-label="Tirar a foto da lâmina com a câmera">
           <img id="f-previa" class="previa" alt="" hidden>
           <p class="pequeno" id="f-foto-info"></p>
         </div>
@@ -312,9 +313,9 @@
           <input id="f-data" type="date">
         </div>
         <div class="campo">
-          <label for="f-pasta">Lote de cadastro (opcional)</label>
+          <label for="f-pasta">Pasta (opcional)</label>
           <input id="f-pasta" type="text" maxlength="60" autocomplete="off" placeholder="ex.: 03 de agosto de 2026">
-          <p class="pequeno">Rótulo do lote, definido por quem cadastra (aparece no filtro "Pasta", em "Lotes de cadastro"). Para organizar o catálogo do seu jeito, use "Minhas pastas".</p>
+          <p class="pequeno">Agrupa as lâminas de um mesmo lote de cadastro no filtro "Pasta".</p>
         </div>
         <fieldset class="campo" id="f-classes"><legend>Classificação (Bethesda)</legend></fieldset>
         <div class="campo">
@@ -332,6 +333,35 @@
         <span class="pequeno" id="f-progresso" aria-live="polite"></span>
       </div>
     </form>
+  </dialog>
+
+<dialog class="visor visor--form" id="dlg-pastas" aria-labelledby="pastas-titulo">
+    <div class="visor__in">
+      <div class="visor__topo">
+        <h2 id="pastas-titulo">Minhas pastas</h2>
+        <button class="btn btn--sec" id="pastas-fechar" type="button">Fechar</button>
+      </div>
+      <div class="form-corpo">
+        <p class="pequeno">As pastas são suas: só você vê as que criou. Elas agrupam lâminas do catálogo
+          para facilitar a sua leitura e não mudam nada para os outros avaliadores.</p>
+        <p class="aviso aviso--erro" id="pastas-erro" role="alert" hidden></p>
+
+        <form id="pasta-nova-form" class="barra">
+          <div class="campo campo--busca">
+            <label for="pasta-nova-nome">Nome da nova pasta</label>
+            <input id="pasta-nova-nome" type="text" maxlength="60" autocomplete="off"
+                   placeholder="ex.: Revisar com o professor">
+          </div>
+          <button class="btn" type="submit">Criar pasta</button>
+          <label class="caixa-marcar" id="pasta-colocar-caixa" hidden>
+            <input type="checkbox" id="pasta-colocar" checked>
+            <span id="pasta-colocar-txt"></span>
+          </label>
+        </form>
+
+        <div id="pastas-lista"></div>
+      </div>
+    </div>
   </dialog>
 
 <dialog class="visor" id="visor" aria-labelledby="visor-titulo">
@@ -358,8 +388,8 @@
           <button class="btn btn--sec" id="zoom-mais" type="button" aria-label="Ampliar">+</button>
         </div>
         <span id="zoom-valor" aria-live="polite"></span>
-        <span class="pequeno" id="visor-info"></span>
         <span class="pequeno" id="visor-pendentes" aria-live="polite"></span>
+        <span class="pequeno" id="visor-info"></span>
       </div>
     </div>
   </dialog>
@@ -383,6 +413,6 @@
   </div>
 </footer>
   </div>
-  <script type="module" src="js/catalogo.js?v=20"></script>
+  <script type="module" src="js/catalogo.js?v=22"></script>
 </body>
 </html>

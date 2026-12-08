@@ -28,4 +28,23 @@ export function iniciarNavegacao() {
   const aoMudar = (foco) => mostrar(decodeURIComponent(location.hash.slice(1)) || PADRAO, { foco });
   window.addEventListener('hashchange', () => aoMudar(true));
   aoMudar(false);
+
+  // Qualquer link com data-ir troca de seção sem recarregar.
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest?.('[data-ir]');
+    if (!a) return;
+    ev.preventDefault();
+    irPara(a.dataset.ir);
+  });
+
+  sombraDoTopo();
+}
+
+/** Sombra na barra fixa assim que a página sai do topo. */
+function sombraDoTopo() {
+  const topo = document.getElementById('topo');
+  if (!topo) return;
+  const atualizar = () => topo.classList.toggle('rolado', window.scrollY > 4);
+  atualizar();
+  window.addEventListener('scroll', atualizar, { passive: true });
 }

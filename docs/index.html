@@ -22,43 +22,77 @@
   <meta name="theme-color" content="#4C1D95">
   <link rel="icon" href="img/citoilumina.svg">
   <link rel="preload" href="fontes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/site.css?v=7">
+  <link rel="stylesheet" href="css/site.css?v=9">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo" id="topo">
+  <div class="topo__in">
+    <a class="marca" href="index.html" aria-label="CitoIllumina: início">
+      <img src="img/citoilumina.svg" alt="" width="34" height="34">
+      <span><span class="marca__nome">CitoIllumina</span><span class="marca__sub">UFAM · SEMSA Manaus</span></span>
+    </a>
+    <nav class="abas" aria-label="Seções do site"><a href="#inicio" data-secao="inicio" aria-current="page">Início</a><a href="#analise" data-secao="analise">Análise</a><a href="#bethesda" data-secao="bethesda">Bethesda</a><a href="#validacao" data-secao="validacao">Validação</a><a href="#exemplos" data-secao="exemplos">Exemplos</a><a href="#equipe" data-secao="equipe">Equipe</a><a href="#dados" data-secao="dados">Dados</a><a href="catalogo.html" data-secao="catalogo">Catálogo</a></nav>
+    <div class="topo__acoes">
+      <button class="btn btn--sec btn--mini btn--pilula" type="button" id="guia-abrir" data-guia-abrir>
+        <span aria-hidden="true">?</span> Como usar
+      </button>
+    </div>
+  </div>
+</header>
   <div class="pagina">
 
-<header class="cabecalho">
-  <div class="cab-linha">
-    <a class="cab-logo cab-logo--plataforma" href="index.html" aria-label="CitoIllumina: início"><img src="img/citoilumina.svg" alt="" width="86" height="86"></a>
-    <div class="cab-titulo">
-      <div class="sobrancelha">CitoIllumina · UFAM · IComp · SEMSA Manaus</div>
+<div class="hero">
+  <div class="hero__in">
+    <div>
+      <span class="sobrancelha">Pesquisa · UFAM · IComp · SEMSA Manaus</span>
       <h1>Sistema de Apoio ao Diagnóstico Citológico</h1>
-      <p class="subtitulo">Citologia em meio líquido classificada pelo Sistema Bethesda, com ConvNeXt Large e mapa de atenção Grad-CAM.</p>
+      <p class="subtitulo">Citologia em meio líquido classificada pelo Sistema Bethesda, com ConvNeXt Large
+      e mapa de atenção Grad-CAM. A análise roda no seu próprio navegador: a imagem não é enviada a servidor.</p>
+      <div class="hero__acoes">
+        <button class="btn" type="button" data-guia-abrir>Primeira vez aqui? Veja o guia</button>
+        <a class="btn btn--vidro" href="#analise" data-ir="analise">Analisar uma imagem</a>
+      </div>
     </div>
-    <div class="cab-logos">
-      <img src="img/logo_ufam.png" alt="Universidade Federal do Amazonas" height="52">
-      <img src="img/logo-icomp.png" alt="Instituto de Computação, UFAM" height="52">
-      <img src="img/semsa.png" alt="Secretaria Municipal de Saúde de Manaus" height="52">
+    <div class="hero__logos">
+      <img src="img/logo_ufam.png" alt="Universidade Federal do Amazonas" height="46">
+      <img src="img/logo-icomp.png" alt="Instituto de Computação, UFAM" height="46">
+      <img src="img/semsa.png" alt="Secretaria Municipal de Saúde de Manaus" height="46">
     </div>
   </div>
-  <div class="creditos">
-    <div class="credito-bloco"><div class="credito-titulo">Desenvolvimento</div>
-      <div class="credito-nome">Micael Davi Lima de Oliveira</div><div class="credito-sub">Iniciação Científica · FCF/UFAM</div></div>
-    <div class="credito-bloco"><div class="credito-titulo">Coordenação</div>
-      <div class="credito-nome">Prof. Dr. Toni Ricardo Martins</div><div class="credito-sub">Faculdade de Ciências Farmacêuticas · UFAM</div></div>
-    <div class="credito-bloco"><div class="credito-titulo">Pesquisadores parceiros · IComp/UFAM</div>
-      <div class="credito-nome">Profa. Dra. Fabíola Nakamura<br>Prof. Dr. Felipe Gomes de Oliveira</div></div>
-    <div class="credito-bloco"><div class="credito-titulo">Validação clínica · SEMSA Manaus</div>
-      <div class="credito-nome">Dra. Ivanete de Lima Sampaio · Dra. Carolina Marinho da Costa</div><div class="credito-sub">Especialistas clínicas e citopatologistas</div></div>
-  </div>
-  <div class="faixa-etica" role="note">Ferramenta acadêmica em desenvolvimento. O modelo foi treinado <strong>exclusivamente com acervos públicos de imagens</strong>; nenhuma amostra de paciente do serviço foi utilizada. Por isso o projeto <strong>ainda não possui aprovação de Comitê de Ética em Pesquisa (CEP/CONEP)</strong> e <strong>não pode ser usado para decisão clínica, laudo ou triagem assistencial</strong>.</div>
-</header>
-<nav class="abas" aria-label="Seções do site"><a href="#inicio" data-secao="inicio" aria-current="page">Início</a><a href="#analise" data-secao="analise">Análise</a><a href="#bethesda" data-secao="bethesda">Sistema Bethesda</a><a href="#validacao" data-secao="validacao">Validação do algoritmo</a><a href="#exemplos" data-secao="exemplos">Imagens de teste</a><a href="#equipe" data-secao="equipe">Equipe e parcerias</a><a href="#dados" data-secao="dados">Dados e créditos</a><a href="catalogo.html" data-secao="catalogo">Catálogo de lâminas</a></nav>
+</div>
+<details class="faixa-etica">
+  <summary><span class="faixa-etica__icone" aria-hidden="true">!</span><span><strong>Uso acadêmico.</strong> Não serve para decisão clínica, laudo ou triagem.</span><span class="faixa-etica__mais">Saiba mais</span></summary>
+  <p>Ferramenta acadêmica em desenvolvimento. O modelo foi treinado <strong>exclusivamente com acervos públicos de imagens</strong>; nenhuma amostra de paciente do serviço foi utilizada. Por isso o projeto <strong>ainda não possui aprovação de Comitê de Ética em Pesquisa (CEP/CONEP)</strong> e <strong>não pode ser usado para decisão clínica, laudo ou triagem assistencial</strong>.</p>
+</details>
     <main id="conteudo" tabindex="-1">
 
 <section id="inicio" class="secao" data-secao-conteudo aria-labelledby="h-inicio">
-  <h2 id="h-inicio" class="titulo-secao">Rastreio do câncer do colo do útero: o exame que evita o câncer</h2>
+  <h2 class="titulo-secao">Por onde começar</h2>
+  <p class="legenda">Três caminhos, conforme o que você procura. O botão <strong>Como usar</strong>, no topo, abre um guia passo a passo.</p>
+  <div class="trilhas">
+    <a class="cartao cartao--acao trilha" href="#inicio" data-ir="inicio">
+      <span class="trilha__icone" aria-hidden="true">♥</span>
+      <strong>Quero me informar</strong>
+      <p>O que é o exame preventivo, quem deve fazer, a vacina do HPV e o que significa um resultado alterado.</p>
+      <span class="trilha__link">Continuar nesta página →</span>
+    </a>
+    <a class="cartao cartao--acao trilha" href="#analise" data-ir="analise">
+      <span class="trilha__icone" aria-hidden="true">⚗</span>
+      <strong>Sou profissional de saúde</strong>
+      <p>Analisar um campo de citologia com apoio da IA, com mapa de atenção e verificação de robustez.</p>
+      <span class="trilha__link">Ir para a análise →</span>
+    </a>
+    <a class="cartao cartao--acao trilha" href="#validacao" data-ir="validacao">
+      <span class="trilha__icone" aria-hidden="true">✦</span>
+      <strong>Quero ver a pesquisa</strong>
+      <p>Como o modelo foi treinado, os números da validação cruzada e os conjuntos de dados públicos usados.</p>
+      <span class="trilha__link">Ver a validação →</span>
+    </a>
+  </div>
+
+  <h2 id="h-inicio" class="titulo-secao espaco">Rastreio do câncer do colo do útero: o exame que evita o câncer</h2>
   <div class="colunas colunas--texto">
     <div class="prosa">
       <p>O câncer do colo do útero é, em quase todos os casos, consequência de uma infecção persistente por tipos de HPV de alto risco. Ele evolui devagar: antes de virar câncer, passa por alterações que o exame preventivo consegue encontrar. Por isso é um dos poucos cânceres que podem ser evitados com vacina e rastreamento.</p>
@@ -181,7 +215,7 @@
   <div id="boas-vindas">
     <hr>
     <h2 class="titulo-secao">Como funciona</h2>
-    <div class="grade-3"><div class="cartao"><div class="sobrancelha">Passo 1</div><b>Carregue um campo</b><br><span class="fraco">Use o seletor acima ou abra uma das imagens de teste.</span></div><div class="cartao"><div class="sobrancelha">Passo 2</div><b>Execute a análise</b><br><span class="fraco">A rede classifica a imagem nas quatro categorias do Sistema Bethesda.</span></div><div class="cartao"><div class="sobrancelha">Passo 3</div><b>Leia o mapa de atenção</b><br><span class="fraco">O Grad-CAM mostra quais regiões pesaram na decisão.</span></div></div>
+    <div class="grade-3"><div class="cartao passo"><span class="passo__n" aria-hidden="true">1</span><div class="sobrancelha">Passo 1</div><b>Carregue um campo</b><br><span class="fraco">Use o seletor acima ou abra uma das imagens de teste.</span></div><div class="cartao passo"><span class="passo__n" aria-hidden="true">2</span><div class="sobrancelha">Passo 2</div><b>Execute a análise</b><br><span class="fraco">A rede classifica a imagem nas quatro categorias do Sistema Bethesda.</span></div><div class="cartao passo"><span class="passo__n" aria-hidden="true">3</span><div class="sobrancelha">Passo 3</div><b>Leia o mapa de atenção</b><br><span class="fraco">O Grad-CAM mostra quais regiões pesaram na decisão.</span></div></div>
     <h2 class="titulo-secao espaco">Escala de gravidade do Sistema Bethesda</h2>
     <div class="regua" role="img" aria-label="Escala de gravidade do Sistema Bethesda, de NILM a SCC"><div class="degrau" data-sigla="NILM" style="border-color:#2E7D62"><div class="sigla" style="color:#2E7D62">NILM</div><div class="desc">Negativo para lesão intraepitelial ou malignidade</div></div><div class="degrau" data-sigla="LSIL" style="border-color:#C08A1E"><div class="sigla" style="color:#C08A1E">LSIL</div><div class="desc">Lesão intraepitelial escamosa de baixo grau</div></div><div class="degrau" data-sigla="HSIL" style="border-color:#D9642E"><div class="sigla" style="color:#D9642E">HSIL</div><div class="desc">Lesão intraepitelial escamosa de alto grau</div></div><div class="degrau" data-sigla="SCC" style="border-color:#B23A3A"><div class="sigla" style="color:#B23A3A">SCC</div><div class="desc">Carcinoma de células escamosas</div></div></div><p class="legenda">Gravidade crescente da esquerda para a direita.</p>
     <p class="legenda">A seção <a href="#bethesda" data-ir="bethesda"><strong>Sistema Bethesda</strong></a> explica cada categoria em detalhe: o que significa, o que se vê ao microscópio e que conduta costuma decorrer dela.</p>
@@ -490,6 +524,6 @@
   </div>
 </footer>
   </div>
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

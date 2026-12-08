@@ -19,6 +19,8 @@ import {
 } from './ia.js?v=5';
 import { CATEGORIAS } from './bethesda.js';
 import { CLASS_INFO } from './dados.js';
+import { iniciarGuia } from './guia.js?v=2';
+import { iniciarControlesCatalogo } from './catalogo-ui.js?v=1';
 import { comparar as compararPares, totaisPorClasse, leituraKappa, ORDEM as ORDEM_CLASSES } from './comparacao.js?v=1';
 
 const CLASSES = [
@@ -34,6 +36,18 @@ const CLASSES = [
 const SIGLAS = new Set(CLASSES.map((c) => c[0]));
 
 iniciarPagina('catalogo');
+iniciarGuia({ pagina: 'catalogo' });
+iniciarControlesCatalogo();
+sombraDoTopo();
+
+/** Sombra na barra fixa assim que a página sai do topo. */
+function sombraDoTopo() {
+  const topo = document.getElementById('topo');
+  if (!topo) return;
+  const atualizar = () => topo.classList.toggle('rolado', window.scrollY > 4);
+  atualizar();
+  window.addEventListener('scroll', atualizar, { passive: true });
+}
 
 const PREF_CHAVE = 'citoilumina.exibir';
 const estado = {
@@ -1144,7 +1158,9 @@ const selAnalisar = $('#selecao-analisar');
 
 function atualizarBarraSelecao() {
   const n = estado.selecionadas.size;
-  barraSel.hidden = estado.laminas.length === 0;
+  // A barra flutua sobre a grade e só aparece quando há lâminas marcadas.
+  barraSel.hidden = n === 0;
+  document.body.classList.toggle('com-selecao', n > 0);
   selTexto.textContent = n === 0 ? 'Nenhuma lâmina selecionada' : `${n} lâmina${n > 1 ? 's' : ''} selecionada${n > 1 ? 's' : ''}`;
   selAnalisar.disabled = n === 0;
   $('#selecao-limpar').disabled = n === 0;
