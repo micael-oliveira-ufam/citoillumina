@@ -54,6 +54,9 @@ img { max-width: 100%; display: block; }
 a { color: var(--teal); text-underline-offset: 2px; }
 a:hover { color: var(--teal-escuro); }
 :focus-visible { outline: 3px solid #7C3AED; outline-offset: 2px; border-radius: 6px; }
+/* O <main> recebe foco só por script, ao trocar de aba: sem isto, o navegador
+   desenhava uma borda lilás em volta do conteúdo quando a troca vinha do teclado. */
+#conteudo:focus, #conteudo:focus-visible { outline: none; }
 code { font-family: var(--mono); font-size: .88em; background: #EAF0F3; padding: .08em .35em; border-radius: 5px; }
 hr { border: 0; border-top: 1px solid var(--linha); margin: 1.4rem 0; }
 
